@@ -35,14 +35,16 @@ export function apply(state, type, data, now = Date.now()) {
 
     case 'HandDealt':
       state.feed = [];
-      say(`Hand ${data.hand}. Everyone pays ${data.boot}`);
+      say(data.boot ? `Hand ${data.hand}. Everyone pays ${data.boot}` : `Hand ${data.hand}. Everyone puts in the boot`);
       break;
 
     case 'CardsSeen':
       did(data.playerId, 'looked at your cards', 'looked at their cards');
       break;
 
+    // At a cash table every amount is 0: only the players know what they put in.
     case 'BetPlaced': {
+      if (!data.amount) { did(data.playerId, 'put money in', 'put money in'); break; }
       const how = data.allIn ? 'all in with' : data.raised ? 'raised to' : data.blind ? 'played blind for' : 'bet';
       const went = data.allIn ? 'went ' : '';
       did(data.playerId, `${went}${how} ${data.amount}`, `${went}${how} ${data.amount}`);
@@ -54,7 +56,8 @@ export function apply(state, type, data, now = Date.now()) {
       break;
 
     case 'ShowCalled':
-      did(data.playerId, `paid ${data.amount} for a show`, `paid ${data.amount} for a show`);
+      if (!data.amount) did(data.playerId, 'called a show', 'called a show');
+      else did(data.playerId, `paid ${data.amount} for a show`, `paid ${data.amount} for a show`);
       break;
 
     case 'SideShowAsked': {

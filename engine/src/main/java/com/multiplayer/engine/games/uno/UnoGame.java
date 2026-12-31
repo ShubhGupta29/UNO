@@ -34,6 +34,9 @@ final class UnoGame implements Game {
     private final UnoSettings settings;
     private final Random random;
     private final int targetScore;
+    private final boolean positions;
+    /** In a game for places: who is out, first to last. They no longer have a seat. */
+    private final List<String> places = new ArrayList<>();
 
     // Package-private so tests can set up exact situations.
     final List<Seat> seats = new ArrayList<>();
@@ -52,9 +55,10 @@ final class UnoGame implements Game {
     private String drawFourPlayer;
     private boolean drawFourIllegal;
 
-    UnoGame(List<String> playerIds, int targetScore, UnoSettings settings, Random random, GameContext context) {
+    UnoGame(List<String> playerIds, int targetScore, boolean positions, UnoSettings settings, Random random, GameContext context) {
         for (String id : playerIds) seats.add(new Seat(id));
         this.targetScore = targetScore;
+        this.positions = positions;
         this.settings = settings;
         this.random = random;
         this.context = context;
@@ -94,7 +98,7 @@ final class UnoGame implements Game {
         discardPile.push(top);
         color = top.color();
         current = dealer;
-        context.broadcast(new RoundStarted(round, seats.get(dealer).id, top, color, direction, perSeat(s -> s.hand.size())));
+        context.broadcast(new RoundStarted(round, positions, seats.get(dealer).id, top, color, direction, perSeat(s -> s.hand.size())));
         for (Seat seat : seats) sendHand(seat, List.of());
         switch (top.value()) {
             case WILD -> {
@@ -118,6 +122,28 @@ final class UnoGame implements Game {
         }
     }
 
+    /** This player has no cards left. Returns true when that ends the round; otherwise the rest play on. */
+    private boolean goOut(Seat seat) {
+        if (!positions) {
+            endRound(seat);
+            return true;
+        }
+        places.add(seat.id);
+        context.broadcast(new PlayerFinished(seat.id, places.size()));
+        unseat(seat);
+        if (seats.size() > 1) return false;
+        endGame(seats.getFirst());
+        return true;
+    }
+
+    /** Takes a seat away without changing whose turn it is, unless it was theirs. */
+    private void unseat(Seat seat) {
+        int index = seats.indexOf(seat);
+        seats.remove(index);
+        if (index < current) current--;
+        if (index <= dealer) dealer--; // may be -1; the next round adds 1 before using it
+    }
+
     private void endRound(Seat winner) {
         int points = seats.stream().flatMap(s -> s.hand.stream()).mapToInt(c -> c.value().points()).sum();
         winner.score += points;
@@ -134,8 +160,11 @@ final class UnoGame implements Game {
         }
     }
 
+    /** winner is the last one left when playing for places, and so comes after everyone who went out. */
     private void endGame(Seat winner) {
-        context.broadcast(new GameOver(winner.id, perSeat(s -> s.score)));
+        phase = Phase.ROUND_OVER;
+        if (positions) places.add(winner.id);
+        context.broadcast(new GameOver(positions ? places.getFirst() : winner.id, perSeat(s -> s.score), List.copyOf(places)));
         context.finish();
     }
 
@@ -198,30 +227,22 @@ final class UnoGame implements Game {
             case DRAW_TWO -> { // drawn even when it ends the round, so the cards count for points
                 advance();
                 give(seats.get(current), 2, DrawReason.DRAW_TWO);
-                if (out) endRound(seat);
-                else skipCurrent();
+                if (!out || !goOut(seat)) skipCurrent();
             }
             case SKIP -> {
-                if (out) {
-                    endRound(seat);
-                } else {
-                    advance();
-                    skipCurrent();
-                }
+                advance();
+                if (!out || !goOut(seat)) skipCurrent();
             }
             case REVERSE -> {
-                if (out) {
-                    endRound(seat);
-                } else {
-                    flipDirection();
-                    advance();
-                    if (seats.size() == 2) skipCurrent(); // with two players a Reverse acts as a Skip
-                    else beginTurn(Phase.PLAY);
-                }
+                flipDirection();
+                advance();
+                if (out && goOut(seat)) return;
+                if (!out && seats.size() == 2) skipCurrent(); // with two players a Reverse acts as a Skip
+                else beginTurn(Phase.PLAY);
             }
             default -> {
-                if (out) endRound(seat);
-                else nextTurn();
+                advance();
+                if (!out || !goOut(seat)) beginTurn(Phase.PLAY);
             }
         }
     }
@@ -268,8 +289,7 @@ final class UnoGame implements Game {
             return;
         }
         give(seat, challenge ? 6 : 4, challenge ? DrawReason.CHALLENGE_LOST : DrawReason.DRAW_FOUR);
-        if (offender.hand.isEmpty()) endRound(offender);
-        else skipCurrent();
+        if (!offender.hand.isEmpty() || !goOut(offender)) skipCurrent();
     }
 
     private void callUno(Seat seat) {
@@ -316,25 +336,22 @@ final class UnoGame implements Game {
         if (leaver == null) return;
         int index = seats.indexOf(leaver);
         boolean wasCurrent = index == current;
-        seats.remove(index);
+        unseat(leaver);
         leaver.hand.forEach(drawPile::addLast); // back under the draw pile
         if (playerId.equals(unoCatchable)) unoCatchable = null;
-        if (index <= dealer) dealer--; // may be -1; the next round adds 1 before using it
 
         if (seats.size() == 1) {
             endGame(seats.getFirst());
             return;
         }
-        if (index < current) current--;
-        else if (wasCurrent) current = Math.floorMod(direction == 1 ? index : index - 1, seats.size());
+        if (wasCurrent) current = Math.floorMod(direction == 1 ? index : index - 1, seats.size());
         if (phase == Phase.ROUND_OVER) return;
 
         if (phase == Phase.RESPOND_DRAW_FOUR && (wasCurrent || playerId.equals(drawFourPlayer))) {
             // Either side leaving cancels the penalty.
             Seat offender = seat(drawFourPlayer);
             drawFourPlayer = null;
-            if (offender != null && offender.hand.isEmpty()) endRound(offender);
-            else beginTurn(Phase.PLAY);
+            if (offender == null || !offender.hand.isEmpty() || !goOut(offender)) beginTurn(Phase.PLAY);
         } else if (wasCurrent) {
             beginTurn(phase == Phase.CHOOSE_COLOR ? Phase.CHOOSE_COLOR : Phase.PLAY);
         }
@@ -345,7 +362,7 @@ final class UnoGame implements Game {
         Seat seat = seat(playerId);
         boolean theirTurn = seat != null && phase != Phase.ROUND_OVER && seats.get(current) == seat;
         return new UnoState(round, phase, phase == Phase.ROUND_OVER ? null : seats.get(current).id, direction,
-                discardPile.peek(), color, drawPile.size(), unoCatchable, targetScore,
+                discardPile.peek(), color, drawPile.size(), unoCatchable, targetScore, positions, List.copyOf(places),
                 seats.stream().map(s -> new PlayerState(s.id, s.hand.size(), s.score)).toList(),
                 seat == null ? List.of() : List.copyOf(seat.hand),
                 theirTurn ? playable(seat) : List.of(), theirTurn && canDraw(seat));

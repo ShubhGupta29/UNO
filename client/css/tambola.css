@@ -3,41 +3,41 @@ body[data-game="tambola"] .me, body:not([data-game="tambola"]) :is(.caller, .tam
 
 /* players: up to nineteen others, so one short line each */
 /* A full table scrolls after three rows, so the board always fits above the ticket. */
-body[data-game="tambola"] .players { gap: 6px; max-height: 108px; overflow-y: auto; scrollbar-width: thin; }
+body[data-game="tambola"] .players { display: flex; flex-wrap: wrap; gap: 6px; max-height: 108px; overflow-y: auto; scrollbar-width: thin; }
 body[data-game="tambola"] .direction { display: none; }
 body[data-game="tambola"] .players li { flex: none; }
 .players li.away { opacity: .55; }
-.seat { border-radius: 9px; line-height: 1; white-space: nowrap; display: flex; gap: 6px; align-items: baseline; background: var(--wood-2); color: var(--cream); padding: 7px 9px; font-size: 14px; }
+.seat { border-radius: 9px; line-height: 1; white-space: nowrap; display: flex; gap: 6px; align-items: baseline; background: var(--panel); color: var(--cream); padding: 7px 9px; font-size: 14px; }
 .seat strong { max-width: 90px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.2; }
 .seat span { color: var(--muted); font-weight: 400; font-size: 13px; }
 
 /* the caller */
 .caller { display: grid; grid-template-columns: auto auto; align-items: center; gap: clamp(24px, 5vw, 70px); }
 .caller-now { display: grid; justify-items: center; gap: 12px; }
-.ball { display: grid; place-items: center; width: clamp(104px, 19vh, 168px); aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle at 34% 28%, #fff7da 0 8%, var(--yellow) 42%, #c98f06 100%); color: #2d2000; font: 700 clamp(46px, 8.6vh, 78px)/1 var(--round); animation: drop .42s cubic-bezier(.2, 1.5, .5, 1); }
+.ball { display: grid; place-items: center; width: clamp(104px, 19vh, 230px); aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle at 34% 28%, #fff7da 0 8%, var(--yellow) 42%, #c98f06 100%); color: #2d2000; font: 700 clamp(46px, 8.6vh, 106px)/1 var(--round); animation: drop .42s cubic-bezier(.2, 1.5, .5, 1); }
 .ball.waiting { background: none; border: 3px dashed var(--line); animation: none; }
 @keyframes drop { from { transform: translateY(-70px) scale(.5) rotate(-90deg); opacity: 0; } }
 .recent { display: flex; gap: 6px; min-height: 34px; }
-.recent li { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--wood-2); font-weight: 700; font-size: 14px; }
-.board { display: grid; grid-template-columns: repeat(10, clamp(23px, 4.1vh, 33px)); gap: 3px; }
-.board span { display: grid; place-items: center; aspect-ratio: 1; border-radius: 6px; background: var(--wood-2); color: #8d7c6d; font-size: 13px; font-variant-numeric: tabular-nums; }
+.recent li { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--panel); font-weight: 700; font-size: 14px; }
+.board { display: grid; grid-template-columns: repeat(10, clamp(23px, 4.1vh, 50px)); gap: 3px; }
+.board span { display: grid; place-items: center; aspect-ratio: 1; border-radius: 6px; background: var(--panel); color: var(--muted); font-size: clamp(13px, 1.7vh, 19px); font-variant-numeric: tabular-nums; }
 .board .called { background: #7a5c14; color: #fff; font-weight: 700; }
 .board .latest { background: var(--yellow); color: #2d2000; }
 .board-label { text-align: center; margin-top: 8px; font-size: 13.5px; color: var(--muted); }
 
 /* my ticket, on the pink paper these are printed on */
-.tambola-me { grid-area: me; display: grid; grid-template-columns: 1fr auto 1fr; align-items: end; gap: 22px; padding: 12px 16px 18px; }
+.tambola-me { grid-area: me; display: grid; grid-template-columns: 1fr auto 1fr; align-items: end; gap: 22px; padding: 12px var(--gap) 18px; }
 .ticket-info { display: flex; gap: 12px; align-self: start; color: var(--muted); }
 .ticket-info strong { color: var(--cream); }
-.ticket { display: grid; grid-template-columns: repeat(9, clamp(44px, 7.2vh, 60px)); gap: 2px; padding: 9px; border-radius: 6px; background: #f3b9b2; }
+.ticket { display: grid; grid-template-columns: repeat(9, clamp(40px, 7.2vh, 84px)); gap: 2px; padding: 9px; border-radius: 6px; background: #f3b9b2; }
 .ticket > * { aspect-ratio: 1; border-radius: 2px; }
 .ticket .blank { background: #e59d96; }
-.ticket .cell { position: relative; padding: 0; background: #fff3ee; color: #3b1518; font: 700 clamp(19px, 3.1vh, 26px)/1 var(--round); }
+.ticket .cell { position: relative; padding: 0; background: #fff3ee; color: #3b1518; font: 700 clamp(19px, 3.1vh, 36px)/1 var(--round); }
 .ticket .cell::after { content: ""; position: absolute; inset: 9%; border-radius: 50%; background: var(--blue); opacity: 0; transform: scale(1.7); transition: transform .16s, opacity .16s; }
 .ticket .cell.marked { color: #1d3f7a; }
 .ticket .cell.marked::after { opacity: .42; transform: none; }
 .prizes { display: grid; grid-template-columns: repeat(2, minmax(118px, 150px)); gap: 7px; }
-button.prize { display: grid; gap: 4px; justify-items: start; text-align: left; padding: 9px 12px; font-size: 14px; background: var(--wood-2); color: var(--cream); opacity: 1; }
+button.prize { display: grid; gap: 4px; justify-items: start; text-align: left; padding: 9px 12px; font-size: 14px; background: var(--panel); color: var(--cream); opacity: 1; }
 button.prize span { font-weight: 400; font-size: 13px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; line-height: 1.25; }
 button.prize.ready { background: var(--yellow); color: #2d2000; animation: ready .7s ease-in-out infinite alternate; }
 button.prize.ready span { color: #2d2000; }
@@ -50,20 +50,69 @@ button.prize.won span { color: var(--cream); }
 .game-choice { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; border: 1.5px solid var(--line); border-radius: 10px; padding: 3px; margin: 0; }
 .home-form .game-choice label { display: block; text-align: center; padding: 10px; border-radius: 7px; color: var(--cream); font-weight: 600; font-size: 15px; cursor: pointer; }
 .game-choice input { position: absolute; opacity: 0; width: 1px; padding: 0; }
-.game-choice label:has(:checked) { background: var(--cream); color: var(--wood); }
+.game-choice label:has(:checked) { background: var(--cream); color: var(--bg); }
 .game-choice label:has(:focus-visible) { outline: 3px solid var(--cream); outline-offset: 3px; }
-.home-cards .ball { width: clamp(62px, 13vw, 104px); font-size: clamp(28px, 6vw, 48px); margin: 22px 4px; }
+.home-cards .ball { width: clamp(46px, 13vw, 104px); font-size: clamp(22px, 6vw, 48px); margin: 22px 4px; }
+@media (min-width: 1001px) { .home-cards .ball { width: clamp(76px, 8vw, 120px); font-size: clamp(34px, 3.7vw, 56px); } }
+@media (min-width: 640px) and (max-height: 640px) { .home-cards .ball { width: clamp(44px, 6vw, 84px); font-size: clamp(20px, 2.8vw, 38px); margin-inline: 3px; } }
 
-@media (max-width: 860px) {
-  .caller { gap: 12px 18px; }
-  .ball { width: 84px; font-size: 40px; }
-  .recent { flex-wrap: wrap; width: 110px; justify-content: center; }
-  .recent li { width: 28px; height: 28px; font-size: 12px; }
-  .board { grid-template-columns: repeat(10, 20px); gap: 2px; }
+/* Too narrow for ticket and prizes side by side. */
+@media (max-width: 1000px) {
+  .tambola-me { grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 9px; padding-block: 8px 12px; }
+  .ticket-info { justify-self: start; }
+  .ticket { width: min(100%, 620px); grid-template-columns: repeat(9, 1fr); padding: 6px; }
+  .ticket .cell { font-size: clamp(17px, 4.6vw, 28px); }
+  .prizes { width: min(100%, 620px); grid-template-columns: repeat(3, minmax(0, 1fr)); grid-row: 2; }
+}
+@media (max-width: 640px) {
+  .caller { gap: 12px 16px; }
+  .caller-now { gap: 8px; }
+  .caller-now button { padding: 13px 12px; width: 116px; line-height: 1.15; }
+  .ball { width: clamp(64px, 11vh, 92px); font-size: clamp(32px, 5.4vh, 44px); }
+  .recent { flex-wrap: wrap; width: 110px; justify-content: center; gap: 4px; }
+  .recent li { width: 27px; height: 27px; font-size: 12px; }
+  .recent li:nth-child(n+4) { display: none; }
+  .board { grid-template-columns: repeat(10, clamp(17px, min(5.5vw, 2.7vh), 25px)); gap: 2px; }
   .board span { font-size: 10.5px; border-radius: 4px; }
-  .tambola-me { grid-template-columns: minmax(0, 1fr); gap: 9px; padding: 8px 10px 12px; }
-  .ticket { grid-template-columns: repeat(9, 1fr); padding: 6px; }
-  .prizes { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-row: 2; }
-  button.prize { padding: 8px 9px; font-size: 13px; }
+  .board-label { margin-top: 4px; font-size: 12.5px; }
+  body[data-game="tambola"] .players { max-height: 68px; }
   body[data-game="tambola"] .players .seat strong { max-width: 70px; }
+  button.prize { padding: 7px 9px; font-size: 13px; gap: 2px; }
+}
+/* Phones on their side: the caller on the left, my ticket on the right. */
+@media (max-height: 640px) and (min-width: 560px), (min-width: 641px) and (max-width: 1000px) and (max-height: 920px) {
+  body[data-game="tambola"] .room { grid-template: auto auto minmax(0, 1fr) / minmax(0, 1fr) minmax(0, 1fr); grid-template-areas: "bar bar" "others others" "table me"; }
+  body[data-game="tambola"] .others { width: auto; }
+  body[data-game="tambola"] .players { flex-wrap: nowrap; overflow: auto hidden; }
+  .seat { padding: 5px 8px; font-size: 13px; }
+  .caller { gap: 14px; }
+  .caller-now { gap: 6px; }
+  .caller-now button { width: 104px; padding: 9px 8px; font-size: 14px; line-height: 1.15; }
+  .ball { width: clamp(58px, 20vh, 100px); font-size: clamp(28px, 9.5vh, 48px); }
+  .recent { gap: 3px; min-height: 24px; }
+  .recent li { width: 24px; height: 24px; font-size: 11.5px; }
+  .recent li:nth-child(n+4) { display: none; }
+  .board { grid-template-columns: repeat(10, clamp(15px, min(5.6vh, 2.5vw), 27px)); gap: 2px; }
+  .board span { font-size: 10px; border-radius: 3px; }
+  .board-label { margin-top: 3px; font-size: 12px; }
+  .tambola-me { grid-template-columns: minmax(0, 1fr); align-content: center; justify-items: center; gap: 7px; padding: 4px var(--gap) 8px 0; }
+  .ticket-info { justify-self: start; }
+  .ticket { width: min(100%, 78vh); grid-template-columns: repeat(9, 1fr); padding: 5px; }
+  .ticket .cell { font-size: clamp(14px, 5vh, 24px); }
+  .prizes { width: 100%; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-row: 2; gap: 4px; }
+  button.prize { padding: 5px 8px; font-size: 12.5px; gap: 1px; }
+  button.prize span { font-size: 12px; }
+}
+@media (max-width: 640px) and (max-height: 720px) { body[data-game="tambola"] .feed { display: none; } }
+@media (min-width: 641px) and (max-width: 1000px) { body[data-game="tambola"] .feed { display: none; } } /* prizes are called out over the table anyway */
+/* Short phones, such as 320 x 568. */
+@media (max-width: 640px) and (max-height: 620px) {
+  .recent { display: none; }
+  .caller { gap: 10px; }
+  .caller-now button { width: 98px; padding: 10px 8px; font-size: 14px; }
+  .board { grid-template-columns: repeat(10, 15px); }
+  .board span { font-size: 9.5px; }
+}
+@media (max-height: 640px) and (min-width: 560px), (min-width: 641px) and (max-width: 1000px) and (max-height: 920px) {
+  body[data-game="tambola"] .room:has(> .table > .panel:not([hidden])) { grid-template: auto auto minmax(0, 1fr) / minmax(0, 1fr); grid-template-areas: "bar" "others" "table"; }
 }

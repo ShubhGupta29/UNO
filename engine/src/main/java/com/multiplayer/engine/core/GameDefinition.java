@@ -16,6 +16,11 @@ public interface GameDefinition {
     /** Record classes of the messages players may send. The message type is the record's simple name. */
     List<Class<? extends Record>> actions();
 
+    /** Whether computers may fill empty seats at a table with these options. */
+    default boolean computersAllowed(JsonNode options) {
+        return true;
+    }
+
     /**
      * Creates a match. {@code options} is whatever the host sent in CreateLobby (may be a missing node).
      * Also called with the host's options when the lobby is created, to reject bad ones early,

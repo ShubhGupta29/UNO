@@ -34,6 +34,7 @@ test('the story is told from my side', () => {
   const last = (type, data) => apply(s, type, data).feed.at(-1);
   assert.equal(last('BetPlaced', { playerId: 'a', amount: 10, blind: true, raised: false, allIn: false }), 'A played blind for 10');
   assert.equal(last('BetPlaced', { playerId: 'b', amount: 40, blind: false, raised: true, allIn: false }), 'You raised to 40');
+  assert.equal(last('BetPlaced', { playerId: 'a', amount: 0, blind: true, raised: false, allIn: false }), 'A put money in', 'cash tables have no amounts');
   assert.equal(last('BetPlaced', { playerId: 'c', amount: 7, blind: false, raised: false, allIn: true }), 'C went all in with 7');
   assert.equal(last('SideShowAsked', { playerId: 'c', targetId: 'b', amount: 20 }), 'C asked you for a side show');
   assert.equal(last('SideShowAnswered', { playerId: 'c', targetId: 'b', accepted: false, packedId: null }), 'You refused the side show');

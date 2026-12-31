@@ -5,6 +5,7 @@ import java.util.Map;
 
 /**
  * Teen Patti's own messages. On the wire each is {"type": simple name, "data": fields}.
+ * At a cash table the money is real and never enters the game, so every amount is 0.
  * The small ones say what just happened; Table then gives each player the whole table as they may see it.
  */
 public final class TeenPattiMessages {
@@ -23,8 +24,12 @@ public final class TeenPattiMessages {
     public record AskSideShow() {}
     public record AnswerSideShow(Boolean accept) {}
 
+    /** At a cash table, between hands. Only the host may. */
+    public record DealNextHand() {}
+    public record EndGame() {}
+
     static final List<Class<? extends Record>> ACTIONS = List.of(SeeCards.class, Bet.class, Pack.class, Show.class,
-            AskSideShow.class, AnswerSideShow.class);
+            AskSideShow.class, AnswerSideShow.class, DealNextHand.class, EndGame.class);
 
     // ---- server -> client ----
     public enum Phase { BETTING, SIDE_SHOW, HAND_OVER }
@@ -43,8 +48,8 @@ public final class TeenPattiMessages {
     /** packedId is the loser, or null when it was refused. */
     public record SideShowAnswered(String playerId, String targetId, boolean accepted, String packedId) {}
     public record HandOver(HandResult result) {}
-    /** winnerIds has several players on a tie. */
-    public record TeenPattiOver(List<String> winnerIds, Map<String, Integer> chips) {}
+    /** winnerIds has several players on a tie, and nobody at a cash table: only the players know who is up. */
+    public record TeenPattiOver(List<String> winnerIds, Map<String, Integer> chips, Map<String, Integer> handsWon) {}
 
     /** Private. Sent after every change. timerMs is the time left for whatever the table waits for. */
     public record Table(long timerMs, TeenPattiState table) {}
@@ -52,7 +57,8 @@ public final class TeenPattiMessages {
     public record HandResult(List<String> winnerIds, int pot, EndReason reason) {}
 
     /** cards and handType are null while the receiving player may not see them. */
-    public record PlayerView(String playerId, int chips, int bet, Status status, List<Card> cards, HandRank.Type handType) {}
+    public record PlayerView(String playerId, int chips, int bet, int handsWon, Status status,
+                             List<Card> cards, HandRank.Type handType) {}
 
     /** What you may do on your turn, with the price. raise, show and sideShow are null when not allowed. */
     public record Options(int bet, boolean allIn, Integer raise, Integer show, Integer sideShow, String sideShowId) {}
@@ -60,7 +66,7 @@ public final class TeenPattiMessages {
     public record SideShowRequest(String playerId, String targetId) {}
 
     /** The "game" part of State, and the content of Table. options is null when it is not your turn. */
-    public record TeenPattiState(int hand, int hands, Phase phase, String dealerId, String currentPlayerId, int boot,
+    public record TeenPattiState(boolean cash, int hand, int hands, Phase phase, String dealerId, String currentPlayerId, int boot,
                                  int stake, int pot, int potLimit, List<PlayerView> players, Options options,
                                  SideShowRequest sideShow, HandResult result) {}
 }

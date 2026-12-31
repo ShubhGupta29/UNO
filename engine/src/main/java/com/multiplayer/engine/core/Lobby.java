@@ -39,12 +39,18 @@ public final class Lobby {
         /** Null for a computer, and for a person who dropped out. */
         Connection connection;
         ScheduledFuture<?> removal;
-        boolean thinking; // computers only
+        /** Left during a game: the computer plays for them until they return or the seat runs out. */
+        boolean away;
+        boolean thinking;
 
         Member(String name, boolean computer, Connection connection) {
             this.name = name;
             this.computer = computer;
             this.connection = connection;
+        }
+
+        boolean playedByComputer() {
+            return computer || away;
         }
     }
 
@@ -134,7 +140,7 @@ public final class Lobby {
             if (name.isEmpty() || name.length() > NAME_MAX_LENGTH) {
                 throw new GameException("BAD_NAME", "Name must be 1 to " + NAME_MAX_LENGTH + " characters");
             }
-            if (game != null) throw new GameException("GAME_IN_PROGRESS", "This game has already started");
+            if (game != null) throw new GameException("GAME_IN_PROGRESS", "This game has already started. To return to your seat, use the same browser and name");
             if (people().size() >= definition.maxPlayers()) throw new GameException("LOBBY_FULL", "This lobby is full");
             if (people().stream().anyMatch(m -> m.name.equalsIgnoreCase(name))) {
                 throw new GameException("NAME_TAKEN", "Someone here already uses that name");
@@ -167,6 +173,7 @@ public final class Lobby {
         }
         if (member.removal != null) member.removal.cancel(false);
         member.removal = null;
+        member.away = false;
         member.connection = connection;
         welcome(member);
         sendState(member);
@@ -183,8 +190,9 @@ public final class Lobby {
         switch (message) {
             case LeaveLobby ignored -> {
                 connection.unseat();
-                connection.send(new LobbyLeft(code));
-                remove(member);
+                connection.send(new LobbyLeft(code, game != null));
+                member.connection = null;
+                stepAway(member);
             }
             case StartGame s -> startGame(member, s.seats());
             case Chat c -> chat(member, c.text(), c.toPlayerId());
@@ -204,6 +212,9 @@ public final class Lobby {
                     "seats must be " + definition.minPlayers() + " to " + definition.maxPlayers());
         }
         int computers = seats == null ? 0 : Math.max(0, seats - people().size());
+        if (computers > 0 && !definition.computersAllowed(options)) {
+            throw new GameException("BAD_OPTIONS", "This table is for people only");
+        }
         // Players who are mid-reconnect keep their seat, but do not count towards the minimum.
         long connected = people().stream().filter(m -> m.connection != null).count();
         if (connected + computers < definition.minPlayers()) {
@@ -237,16 +248,16 @@ public final class Lobby {
         members.values().stream().filter(m -> m.computer).reduce((a, b) -> b).ifPresent(m -> members.remove(m.id));
     }
 
-    /** Gives every computer that has something to do a moment to think, then lets it act on what is true by then. */
+    /** Gives every computer, or computer standing in for someone, that has something to do a moment to think, then lets it act on what is true by then. */
     private void wakeComputers() {
         if (game == null) return;
         for (Member m : members.values()) {
-            if (!m.computer || m.thinking || game.computerMove(m.id) == null) continue;
+            if (!m.playedByComputer() || m.thinking || game.computerMove(m.id) == null) continue;
             m.thinking = true;
             long think = settings.computerThinkTime().toMillis();
             schedule(Duration.ofMillis(think + ThreadLocalRandom.current().nextLong(think + 1)), () -> {
                 m.thinking = false;
-                Record move = game == null || !members.containsKey(m.id) ? null : game.computerMove(m.id);
+                Record move = game == null || !m.playedByComputer() || !members.containsKey(m.id) ? null : game.computerMove(m.id);
                 if (move != null) game.onAction(m.id, move);
             });
         }
@@ -284,8 +295,22 @@ public final class Lobby {
         Member member = memberOf(connection);
         if (member == null) return; // already left, or replaced by a newer connection
         member.connection = null;
-        member.removal = schedule(settings.reconnectGrace(), () -> remove(member));
+        member.removal = schedule(settings.reconnectGrace(), () -> stepAway(member));
         announce(LobbyEvent.DISCONNECTED, member);
+    }
+
+    /** During a game the seat is kept and the computer plays it; otherwise they simply leave. */
+    private void stepAway(Member member) {
+        if (game == null) {
+            remove(member);
+            return;
+        }
+        member.away = true;
+        member.removal = schedule(settings.rejoinGrace(), () -> remove(member));
+        if (member.id.equals(hostId)) {
+            people().stream().filter(m -> m.connection != null).findFirst().ifPresent(m -> hostId = m.id);
+        }
+        announce(LobbyEvent.AWAY, member);
     }
 
     private void remove(Member member) {
@@ -343,9 +368,9 @@ public final class Lobby {
 
     private LobbyInfo info() {
         List<PlayerInfo> players = new ArrayList<>();
-        for (Member m : members.values()) players.add(new PlayerInfo(m.id, m.name, m.computer || m.connection != null, m.computer));
+        for (Member m : members.values()) players.add(new PlayerInfo(m.id, m.name, m.computer || m.connection != null, m.computer, m.away));
         return new LobbyInfo(code, definition.id(), game == null ? LobbyStatus.WAITING : LobbyStatus.PLAYING,
-                hostId, definition.minPlayers(), definition.maxPlayers(), players);
+                hostId, definition.minPlayers(), definition.maxPlayers(), definition.computersAllowed(options), players);
     }
 
     private final class LobbyGameContext implements GameContext {
@@ -379,6 +404,8 @@ public final class Lobby {
             cancelGameTimer();
             game = null;
             announce(LobbyEvent.GAME_FINISHED, null);
+            // The next match is for whoever is here.
+            for (Member m : people()) if (m.away && !closed) remove(m);
         }
     }
 }

@@ -37,11 +37,11 @@ Host                      Server                         Other players
 |---|---|---|
 | `CreateLobby` | `gameId`, `playerName`, `options` | `gameId` is `"uno"`, `"tambola"` or `"teenpatti"`. You become host. |
 | `JoinLobby` | `lobbyCode`, `playerName` | Only before the game starts. Names are unique per lobby, 20 characters at most. |
-| `Reconnect` | `sessionToken` | Takes your seat back after a drop. |
+| `Reconnect` | `sessionToken` | Takes your seat back after a drop, or after leaving during a game. |
 | `StartGame` | `seats` (optional) | Host only. UNO needs 3 to 7 players, Tambola 2 to 20, Teen Patti 2 to 6. With `seats`, computers fill the table up to that many players. Without it, only people play. |
 | `Chat` | `text`, `toPlayerId` | 1 to 300 characters. Leave `toPlayerId` out for the group, or set it for a private message. Works before, during and after a game. |
 | `RequestState` | | Asks for a full `State`. |
-| `LeaveLobby` | | Gives up your seat for good. |
+| `LeaveLobby` | | Gives up your seat. During a game it is kept for 5 minutes. |
 | `Ping` | | Send every 15 s; a socket silent for 90 s is closed. |
 
 ### Server to client
@@ -49,14 +49,16 @@ Host                      Server                         Other players
 | Type | To | Data |
 |---|---|---|
 | `LobbyJoined` | You | `playerId`, `sessionToken`, `lobby`, `chatHistory` (last 50) |
-| `LobbyUpdated` | All | `event`, `playerId`, `lobby`. Events: `JOINED` `LEFT` `DISCONNECTED` `RECONNECTED` `GAME_STARTED` `GAME_FINISHED` |
-| `LobbyLeft` | You | `lobbyCode` |
+| `LobbyUpdated` | All | `event`, `playerId`, `lobby`. Events: `JOINED` `LEFT` `DISCONNECTED` `AWAY` `RECONNECTED` `GAME_STARTED` `GAME_FINISHED` |
+| `LobbyLeft` | You | `lobbyCode`, `seatKept`: `Reconnect` still works for now |
 | `ChatMessage` | All, or just the two players if private | `playerId`, `name`, `text`, `sentAt`, `toPlayerId` (`null` for the group) |
 | `State` | You | `lobby`, `timerMs`, `game` (each game's is below) |
 | `Pong` | You | `serverTime` |
 | `Error` | You | `code`, `message`, `request` (the type that was refused) |
 
-`lobby` is `{ lobbyCode, gameId, status: WAITING|PLAYING, hostId, minPlayers, maxPlayers, players: [{ playerId, name, connected, computer }] }`. Computers keep their seats between matches until the next `StartGame`, or until a person joining needs the seat. They never host or chat, and a lobby closes when its last person leaves.
+`lobby` is `{ lobbyCode, gameId, status: WAITING|PLAYING, hostId, minPlayers, maxPlayers, computersAllowed, players: [{ playerId, name, connected, computer, away }] }`. Computers keep their seats between matches until the next `StartGame`, or until a person joining needs the seat. They never host or chat, and a lobby closes when its last person leaves.
+
+**Away players.** A player who leaves during a game, or drops for 60 s, is `away`: the computer plays for them, and if they were host someone else becomes host. `Reconnect` brings them back. After 5 more minutes, or when the game ends, they are removed (`LEFT`).
 
 ## UNO messages
 
@@ -64,7 +66,7 @@ A card is `{ "id": 42, "color": "RED", "value": "SEVEN" }`.
 Colors: `RED` `YELLOW` `GREEN` `BLUE`, or `null` for wild cards.
 Values: `ZERO` to `NINE`, `SKIP`, `REVERSE`, `DRAW_TWO`, `WILD`, `WILD_DRAW_FOUR`.
 
-`CreateLobby` options for UNO: `{ "targetScore": 500 }` (1 to 1000; 1 means a single round).
+`CreateLobby` options for UNO: `{ "targetScore": 500 }` (1 to 1000; 1 means a single round), or `{ "positions": true }` to play one deal on until everyone has a place.
 
 ### Client to server
 
@@ -82,7 +84,7 @@ Values: `ZERO` to `NINE`, `SKIP`, `REVERSE`, `DRAW_TWO`, `WILD`, `WILD_DRAW_FOUR
 
 | Type | To | Data |
 |---|---|---|
-| `RoundStarted` | All | `round`, `dealerId`, `topCard`, `color`, `direction`, `cardCounts` |
+| `RoundStarted` | All | `round`, `positions`, `dealerId`, `topCard`, `color`, `direction`, `cardCounts` |
 | `Hand` | **You** | `cards` (full hand), `drawn` (just added) |
 | `TurnStarted` | All | `playerId`, `phase`, `turnMs` |
 | `YourTurn` | **You** | `phase`, `playableCardIds`, `canDraw` |
@@ -97,13 +99,14 @@ Values: `ZERO` to `NINE`, `SKIP`, `REVERSE`, `DRAW_TWO`, `WILD`, `WILD_DRAW_FOUR
 | `UnoCaught` | All | `playerId`, `caughtById` |
 | `DeckReshuffled` | All | `drawPileCount` |
 | `RoundOver` | All | `winnerId`, `points`, `scores`, `hands` (now revealed), `nextRoundMs` |
-| `GameOver` | All | `winnerId`, `scores` |
+| `PlayerFinished` | All | `playerId`, `place` (playing for places only) |
+| `GameOver` | All | `winnerId`, `scores`, `places` (first to last; empty when playing for points) |
 
 `phase`: `PLAY`, `PLAY_DRAWN` (play the drawn card or pass), `CHOOSE_COLOR`, `RESPOND_DRAW_FOUR`, `ROUND_OVER`.
 
 `CardsDrawn.reason`: `TURN`, `DRAW_TWO`, `DRAW_FOUR`, `CHALLENGE_WON`, `CHALLENGE_LOST`, `UNO_PENALTY`.
 
-`State.game`: `round`, `phase`, `currentPlayerId`, `direction`, `topCard`, `color`, `drawPileCount`, `unoCatchableId`, `targetScore`, `players` (`playerId`, `cardCount`, `score`), and your own `hand`, `playableCardIds` and `canDraw`.
+`State.game`: `round`, `phase`, `currentPlayerId`, `direction`, `topCard`, `color`, `drawPileCount`, `unoCatchableId`, `targetScore`, `positions`, `places` (who is out so far), `players` still holding cards (`playerId`, `cardCount`, `score`), and your own `hand`, `playableCardIds` and `canDraw`.
 
 ## UNO rules in force
 
@@ -117,12 +120,13 @@ These follow the official rules, except where marked.
 - One card left without calling UNO, and caught before the next player acts: draw 2.
 - A final Draw Two or Wild Draw Four still takes effect before scoring.
 - The round winner scores everyone's leftovers: face value, 20 for action cards, 50 for wilds. First to 500 wins.
-- With two players left (others quit), Reverse acts as Skip.
+- **For places:** a player with no cards takes the next place and the rest play on. Their last action card still takes effect. The last one holding cards comes last.
+- With two players left, Reverse acts as Skip.
 
 Engine rules, for online play:
 
 - 20 s per turn. On timeout the server draws and passes, accepts the Draw Four, or picks a random color.
-- A dropped player keeps their seat for 60 s while the timer plays for them, then leaves. Their cards go under the draw pile.
+- The timer plays for a dropped player for 60 s, then the computer does (see Away players). When they are removed, their cards go under the draw pile.
 - If only one player remains, they win.
 
 ## Tambola messages
@@ -167,7 +171,7 @@ Prizes: `EARLY_FIVE` (10 points), `TOP_LINE`, `MIDDLE_LINE`, `BOTTOM_LINE`, `FOU
 
 ## Teen Patti messages
 
-`CreateLobby` options for Teen Patti: `{ "hands": 10 }` (1 to 50).
+`CreateLobby` options for Teen Patti: `{ "hands": 10 }` (1 to 50), or `{ "cash": true }` for a cash table (see below).
 
 A card is `{ "rank": 14, "suit": "SPADES" }`. Ranks run from 2 to 14 (11 Jack, 12 Queen, 13 King, 14 Ace). Suits: `SPADES` `HEARTS` `CLUBS` `DIAMONDS`.
 
@@ -181,6 +185,8 @@ A card is `{ "rank": 14, "suit": "SPADES" }`. Ranks run from 2 to 14 (11 Jack, 1
 | `Show` | | Your turn, when `options.show` has a price. |
 | `AskSideShow` | | Your turn, when `options.sideShow` has a price. |
 | `AnswerSideShow` | `accept` | You are `sideShow.targetId`. |
+| `DealNextHand` | | Cash table, between hands, host only. |
+| `EndGame` | | Cash table, between hands, host only. |
 
 ### Server to client
 
@@ -196,12 +202,12 @@ The small messages say what just happened. `Table` follows each change with ever
 | `SideShowAsked` | All | `playerId`, `targetId`, `amount` |
 | `SideShowAnswered` | All | `playerId`, `targetId`, `accepted`, `packedId` (`null` if refused) |
 | `HandOver` | All | `result` |
-| `TeenPattiOver` | All | `winnerIds` (several on a tie), `chips` |
+| `TeenPattiOver` | All | `winnerIds` (several on a tie, none at a cash table), `chips`, `handsWon` |
 | `Table` | **You** | `timerMs`, `table` |
 
-`table`, and `State.game`: `hand`, `hands`, `phase` (`BETTING` `SIDE_SHOW` `HAND_OVER`), `dealerId`, `currentPlayerId`, `boot`, `stake`, `pot`, `potLimit`, `players`, `options`, `sideShow`, `result`.
+`table`, and `State.game`: `cash`, `hand`, `hands`, `phase` (`BETTING` `SIDE_SHOW` `HAND_OVER`), `dealerId`, `currentPlayerId`, `boot`, `stake`, `pot`, `potLimit`, `players`, `options`, `sideShow`, `result`.
 
-- `players`: `{ playerId, chips, bet, status, cards, handType }`. `status` is `BLIND` `SEEN` `PACKED` or `OUT`. `cards` and `handType` are `null` unless you may see them.
+- `players`: `{ playerId, chips, bet, handsWon, status, cards, handType }`. `status` is `BLIND` `SEEN` `PACKED` or `OUT`. `cards` and `handType` are `null` unless you may see them.
 - `options`, only on your turn: `{ bet, allIn, raise, show, sideShow, sideShowId }`. Each is a price; `null` means not allowed.
 - `sideShow`: `{ playerId, targetId }` while an answer is awaited.
 - `result`, once the hand is over: `{ winnerIds, pot, reason }`. `reason` is `ALL_PACKED` `SHOW` `ALL_IN` or `POT_LIMIT`.
@@ -225,8 +231,17 @@ Engine rules, for online play:
 - A player who cannot pay the boot sits out. The match ends after the chosen number of hands, or when only one player can pay. Most chips wins.
 - What a leaver has bet stays in the pot.
 
+### Cash tables
+
+Players sit together and bet real money by hand. The server deals, keeps the turns and compares hands, and never knows an amount: every amount in the messages is 0.
+
+- `Bet` means "I have put my money in". There is no `raise`, all in or pot limit; players agree on those aloud.
+- Turns last 2 minutes. The host deals each hand with `DealNextHand` and stops with `EndGame`. A table where nobody deals for 10 minutes ends.
+- No computers. For an away player the computer only packs, so it never spends their money.
+
 ## Client notes
 
+- To rejoin after `LobbyLeft` with `seatKept`, send `Reconnect` instead of `JoinLobby`. The browser client remembers its last ten seats by table code and name.
 - Keep `sessionToken` in `sessionStorage` and send `Reconnect` when the socket drops.
 - Do not reconnect automatically after close code 1000: the seat was opened in another tab, or this client fell too far behind.
 - Render chat and names as text, never as HTML. The server passes them through as typed.
@@ -242,4 +257,4 @@ UNO: `NOT_YOUR_TURN` `WRONG_PHASE` `CARD_NOT_IN_HAND` `CARD_NOT_PLAYABLE` `ONLY_
 
 Tambola: `NOT_HOST` `ALL_CALLED` `NOT_ON_TICKET` `NOT_CALLED` `NOT_COMPLETE` `PRIZE_TAKEN` `NOT_PLAYING`
 
-Teen Patti: `NOT_YOUR_TURN` `CANNOT_SEE` `NOT_ENOUGH_CHIPS` `CANNOT_SHOW` `CANNOT_SIDE_SHOW` `NOT_ASKED` `NOT_PLAYING`
+Teen Patti: `NOT_YOUR_TURN` `CANNOT_SEE` `NOT_ENOUGH_CHIPS` `CANNOT_SHOW` `CANNOT_SIDE_SHOW` `NOT_ASKED` `CANNOT_DEAL` `NOT_HOST` `NOT_PLAYING`

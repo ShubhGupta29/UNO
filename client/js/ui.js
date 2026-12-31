@@ -1,7 +1,7 @@
 // Draws the state. Reads it, never changes it; everything the player does goes out through `actions`.
 
 import { cardBack, cardFace } from './cards.js';
-import { cardName, colorName, conversationOf, opponents, playerName, seating } from './state.js';
+import { cardName, colorName, conversationOf, opponents, ordinal, playerName, seating } from './state.js';
 
 const $ = id => document.getElementById(id);
 const COLORS = ['RED', 'YELLOW', 'GREEN', 'BLUE'];
@@ -41,12 +41,16 @@ export function tick(state) {
 
 function renderPlayers(state, actions) {
   const game = state.game;
+  $('players').dataset.count = state.lobby.players.length - 1;
   $('players').replaceChildren(...opponents(state).map((p, seat) => {
     const id = p.playerId;
     const count = game?.counts[id];
     const active = game?.current === id;
     const fan = h('div', { className: 'fan' });
-    if (count != null) {
+    const place = game?.places.indexOf(id) + 1; // NaN or 0 when there is none
+    if (place) {
+      fan.append(h('b', { className: 'place', textContent: ordinal(place) }));
+    } else if (count != null) {
       for (let i = 0; i < Math.min(count, 7); i++) {
         const back = cardBack();
         fan.append(back);
@@ -55,7 +59,7 @@ function renderPlayers(state, actions) {
       }
       fan.append(h('b', { textContent: count, title: `${count} cards` }));
     }
-    const status = !p.connected ? 'reconnecting' : id === state.lobby.hostId && !game?.phase ? 'host'
+    const status = p.away ? 'away' : !p.connected ? 'reconnecting' : place ? '' : game?.positions && game.phase ? '' : id === state.lobby.hostId && !game?.phase ? 'host'
       : p.computer && !game?.phase ? 'computer'
       : game?.scores[id] != null ? `${game.scores[id]} pts` : '';
     const tile = h('li', { className: `player${active ? ' active' : ''}${p.connected ? '' : ' away'}` },
@@ -111,6 +115,10 @@ export function startRow(state, local, actions, label) {
   const { lobby } = state;
   if (lobby.hostId !== state.me) return h('p', { textContent: `Waiting for ${playerName(state, lobby.hostId)} to start` });
   const { least, seats, computers, missing } = seating(lobby, local.seats);
+  if (lobby.computersAllowed === false) {
+    return missing ? h('p', { className: 'muted', textContent: `Waiting for ${missing} more to join` })
+      : button(label, () => actions.start(), '');
+  }
   const size = h('select', { id: 'seats', onchange: e => actions.setSeats(Number(e.target.value)) });
   for (let n = least; n <= lobby.maxPlayers; n++) size.append(h('option', { value: n, textContent: n - 1, selected: n === seats }));
   return h('div', { className: 'start' },
@@ -122,10 +130,11 @@ export function startRow(state, local, actions, label) {
 }
 
 /** The waiting room, the same for every game. */
-export const lobbyPanel = (state, local, actions) => [
+export const lobbyPanel = (state, local, actions, note) => [
   h('h2', { textContent: 'Waiting to start' }),
   h('div', { className: 'row' }, button('Copy invite link', actions.copyInvite, 'quiet small'),
     h('span', { textContent: `${seating(state.lobby).people} of ${state.lobby.maxPlayers} seated` })),
+  note && h('p', { className: 'muted', textContent: note }) || '',
   startRow(state, local, actions, 'Start game')];
 
 function renderPanel(state, local, actions) {
@@ -139,6 +148,13 @@ function renderPanel(state, local, actions) {
     panel.replaceChildren(...lobbyPanel(state, local, actions));
   } else if (kind === 'pause') {
     panel.replaceChildren(h('h2', { textContent: 'Next round soon' }), clock());
+  } else if (kind === 'winner' && game.positions) {
+    const mine = game.places.indexOf(state.me) + 1;
+    panel.replaceChildren(
+      h('h2', { textContent: mine > 1 ? `You finished ${ordinal(mine)}` : `${playerName(state, game.winner)} ${mine ? 'win' : 'wins'} the game` }),
+      startRow(state, local, actions, 'Play again'),
+      h('ol', { className: 'podium' }, ...game.places.map((id, i) => h('li', { className: id === state.me ? 'mine' : '' },
+        h('b', { textContent: ordinal(i + 1) }), h('span', { textContent: playerName(state, id) })))));
   } else {
     const winner = kind === 'winner' ? game.winner : game.result.winnerId;
     const verb = winner === state.me ? 'win' : 'wins';
@@ -167,6 +183,7 @@ export function renderChat(state, local, actions) {
   $('chat-badge').hidden = !total;
   $('chat-badge').textContent = total;
   $('chat').classList.toggle('open', local.chatOpen);
+  $('chat-toggle').setAttribute('aria-expanded', local.chatOpen);
 
   const tab = (id, label) => {
     const unread = state.unread[id ?? 'all'];
@@ -200,10 +217,11 @@ function renderMe(state, local, actions) {
   const mine = game?.current === state.me;
   document.querySelector('.me').classList.toggle('active', mine);
 
-  const score = game?.scores[state.me];
+  const place = game?.places.indexOf(state.me) + 1;
+  const score = game?.positions ? null : game?.scores[state.me];
   $('me-info').replaceChildren(
     h('strong', { textContent: state.names[state.me] }),
-    score != null && h('span', { textContent: `${score} pts` }) || '',
+    place ? h('span', { textContent: `finished ${ordinal(place)}` }) : score != null && h('span', { textContent: `${score} pts` }) || '',
     mine ? clock() : '');
 
   renderPrompt(state, local, turn, actions);
@@ -227,6 +245,8 @@ function renderPrompt(state, local, turn, actions) {
   if (!state.game?.phase || panelKind(state)) prompt.replaceChildren();
   else if (local.wildCard != null && turn) {
     prompt.replaceChildren(h('span', { textContent: 'Pick a color' }), swatches(actions.playWild), button('Cancel', actions.cancelWild, 'quiet small'));
+  } else if (state.game.places.includes(state.me)) {
+    prompt.replaceChildren(h('span', { className: 'muted', textContent: 'You are out of cards. The others play on for the next places' }));
   } else if (!turn) {
     prompt.replaceChildren(h('span', { className: 'muted', textContent: state.game.current && state.game.current !== state.me ? `${playerName(state, state.game.current)} to play` : '' }));
   } else if (turn.phase === 'CHOOSE_COLOR') {
@@ -322,6 +342,7 @@ function dealToOthers(state) {
     if (!fan || !deck.width) return;
     [...fan.querySelectorAll('.card')].forEach((card, n) => {
       const to = card.getBoundingClientRect();
+      if (!to.width) return; // small screens show one card and the count
       const ghost = h('div', { className: 'ghost' }, cardBack());
       ghost.style.width = `${to.width}px`;
       document.body.append(ghost);

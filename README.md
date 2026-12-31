@@ -1,6 +1,6 @@
 # Game night
 
-Multiplayer UNO (3 to 7 players), Tambola (2 to 20) and Teen Patti (2 to 6, play chips only), on a Java engine that can host other games too.
+Multiplayer UNO (3 to 7 players), Tambola (2 to 20) and Teen Patti (2 to 6), on a Java engine that can host other games too.
 
 - `engine/`: Java 21, Spring Boot, WebSockets
 - `client/`: plain HTML, CSS and JavaScript, no build step
@@ -38,6 +38,12 @@ Open <http://localhost:8080>, enter a name and open a table. Friends on the same
 
 To play alone, or with fewer friends than you want, the host picks how many other players to have and starts with computer players in the empty seats. A friend who joins between games takes a computer's seat when the table is full.
 
+If someone leaves by mistake, they can rejoin with the same table code and name, in the same browser, for 5 minutes. The computer plays for them until then.
+
+**UNO** can be played for places (1st, 2nd, 3rd and so on), for a single round, or to 200 or 500 points.
+
+**Teen Patti** can be played with play chips, or with your own cash. With cash you sit together and bet by hand; the app only deals the cards, keeps the turns and says who won. It never handles or records money.
+
 To test UNO or Tambola with two extra players over real connections:
 
 ```powershell
@@ -52,7 +58,7 @@ All cards share one frame in `client/assets/cards.svg`. A card's color is a CSS 
 
 ## Sound and motion
 
-Tambola numbers are read aloud by the browser's own voice. All other sounds are synthesized in `client/js/sound.js`, so there are no audio files. They start after the first click, because browsers block audio before that. The "Sound on" button mutes them and is remembered. All motion is switched off for people whose system asks for reduced motion.
+Tambola numbers are read aloud by the browser's own voice. All other sounds are synthesized in `client/js/sound.js`, so there are no audio files. They start after the first click, because browsers block audio before that. The speaker button mutes them and is remembered. All motion is switched off for people whose system asks for reduced motion.
 
 ## Test
 
@@ -70,6 +76,7 @@ node --test client/test/state.test.mjs client/test/tambola.test.mjs client/test/
 
 ## Version history
 
+- **0.7.0**: Rejoin after leaving, UNO for places, Teen Patti with your own cash, and a new responsive design.
 - **0.6.0**: The host calls Tambola numbers with a button; the table code is always in the header.
 - **0.5.0**: Teen Patti table screen.
 - **0.4.0**: Teen Patti in the engine.

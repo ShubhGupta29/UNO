@@ -20,10 +20,11 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class TeenPattiGameTest {
     private static final TeenPattiSettings SETTINGS =
-            new TeenPattiSettings(Duration.ofSeconds(25), Duration.ofSeconds(12), Duration.ofSeconds(8));
+            new TeenPattiSettings(Duration.ofSeconds(25), Duration.ofMinutes(2), Duration.ofSeconds(12), Duration.ofSeconds(8));
 
     private final List<Record> sent = new ArrayList<>();
     private boolean finished;
+    private boolean cash;
     private TeenPattiGame game;
 
     /** "AS KH 2C" and so on. */
@@ -38,7 +39,7 @@ class TeenPattiGameTest {
 
     /** A, B, C... seated with these cards; it is A's turn; everyone is blind and has paid the boot. */
     private void table(int hands, long seed, String... hold) {
-        game = new TeenPattiGame(List.of("A", "B", "C", "D", "E", "F").subList(0, hold.length), hands, SETTINGS,
+        game = new TeenPattiGame(List.of("A", "B", "C", "D", "E", "F").subList(0, hold.length), hands, cash, SETTINGS,
                 new Random(seed), new GameContext() {
             @Override public void broadcast(Record message) { sent.add(message); }
             @Override public void send(String playerId, Record message) { }
@@ -70,8 +71,38 @@ class TeenPattiGameTest {
         return game.stateFor("A").result();
     }
 
+    private TeenPattiOver over() {
+        return (TeenPattiOver) sent.getLast();
+    }
+
     private int allChips() {
         return game.pot + game.seats.stream().mapToInt(s -> s.chips).sum();
+    }
+
+    @Test
+    void aCashTableDealsAndComparesButNeverTouchesMoney() {
+        cash = true;
+        table(1, 1, "AS KH JC", "2S 2H 3C", "5S 3H 2C");
+        assertThat(game.stateFor("A").options().raise()).isNull();
+        for (int i = 0; i < 300; i++) game.onAction(turn(), new Bet(false));
+        assertThat(game.phase).as("no pot limit, nobody runs out").isEqualTo(Phase.BETTING);
+        assertThat(game.computerMove("A")).as("never bets for someone who is away").isEqualTo(new Pack());
+        refused("A", new DealNextHand(), "CANNOT_DEAL");
+        game.onAction("A", new Pack());
+        see("B", "C");
+        game.onAction("B", new Show());
+        assertThat(result().winnerIds()).containsExactly("B");
+        assertThat(allChips()).isZero();
+
+        refused("B", new DealNextHand(), "NOT_HOST");
+        game.onAction("A", new DealNextHand());
+        assertThat(game.stateFor("A").hand()).as("goes on past the chosen number of hands").isEqualTo(2);
+        while (game.phase == Phase.BETTING) game.onAction(turn(), new Pack());
+        game.onAction("A", new EndGame());
+        assertThat(finished).isTrue();
+        TeenPattiOver over = over();
+        assertThat(over.winnerIds()).isEmpty();
+        assertThat(over.handsWon().values().stream().mapToInt(n -> n).sum()).isEqualTo(2);
     }
 
     @Test
@@ -200,7 +231,7 @@ class TeenPattiGameTest {
         assertThat(result().winnerIds()).containsExactly("B");
         game.onTimer();
         assertThat(finished).isTrue();
-        assertThat(sent.getLast()).isEqualTo(new TeenPattiOver(List.of("B"), Map.of("A", 990, "B", 1010)));
+        assertThat(sent.getLast()).isEqualTo(new TeenPattiOver(List.of("B"), Map.of("A", 990, "B", 1010), over().handsWon()));
     }
 
     @Test

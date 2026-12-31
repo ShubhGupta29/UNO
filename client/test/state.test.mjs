@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { soundFor, soundNames } from '../js/sound.js';
-import { apply, conversationOf, newState, opponents, seating } from '../js/state.js';
+import { apply, conversationOf, newState, opponents, ordinal, seating } from '../js/state.js';
 
 const lobby = (status = 'PLAYING') => ({ lobbyCode: 'ABCDE', status, hostId: 'a', minPlayers: 3, maxPlayers: 7,
   players: ['a', 'b', 'c'].map(id => ({ playerId: id, name: id.toUpperCase(), connected: true })) });
@@ -27,6 +27,7 @@ test('the table size decides how many computers fill it', () => {
   assert.deepEqual(of(table(5), 4), [5, 0, 0], 'friends are never left out');
   assert.deepEqual(of(table(2, 4)), [6, 4, 1], 'a rematch keeps the size');
   assert.deepEqual(of(table(1), 20), [7, 6, 2]);
+  assert.deepEqual(of({ ...table(3), computersAllowed: false }, 6), [3, 0, 0], 'a cash table is for people only');
 });
 
 test('a card on the table updates everyone, my turn arrives separately', () => {
@@ -70,6 +71,15 @@ test('a snapshot restores the whole table after a reconnect', () => {
     topCard: card, color: 'RED', unoCatchableId: null, players: [{ playerId: 'b', cardCount: 1, score: 40 }],
     hand: [card], playableCardIds: [1], canDraw: false } }, 1000);
   assert.deepEqual([s.game.turn.playable, s.game.scores.b, s.game.deadline], [[1], 40, 6000]);
+});
+
+test('places build up while the others play on', () => {
+  const s = playing();
+  apply(s, 'PlayerFinished', { playerId: 'c', place: 1 });
+  assert.deepEqual([s.game.places, s.game.winner, s.feed.at(-1)], [['c'], null, 'C finished 1st']);
+  apply(s, 'GameOver', { winnerId: 'c', scores: {}, places: ['c', 'a', 'b'] });
+  assert.deepEqual([s.game.places, s.game.winner], [['c', 'a', 'b'], 'c']);
+  assert.deepEqual([1, 2, 3, 4, 7, 11, 12, 13, 21].map(ordinal), ['1st', '2nd', '3rd', '4th', '7th', '11th', '12th', '13th', '21st']);
 });
 
 test('scores carry over to the next round', () => {

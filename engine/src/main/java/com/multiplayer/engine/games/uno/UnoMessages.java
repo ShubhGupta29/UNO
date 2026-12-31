@@ -40,7 +40,8 @@ public final class UnoMessages {
 
     public enum DrawReason { TURN, DRAW_TWO, DRAW_FOUR, CHALLENGE_WON, CHALLENGE_LOST, UNO_PENALTY }
 
-    public record RoundStarted(int round, String dealerId, Card topCard, Color color, int direction,
+    /** positions means play goes on after the first player is out, until everyone has a place. */
+    public record RoundStarted(int round, boolean positions, String dealerId, Card topCard, Color color, int direction,
                                Map<String, Integer> cardCounts) {}
     /** Private: your full hand. drawn lists what was just added. */
     public record Hand(List<Card> cards, List<Card> drawn) {}
@@ -62,12 +63,16 @@ public final class UnoMessages {
     public record DeckReshuffled(int drawPileCount) {}
     public record RoundOver(String winnerId, int points, Map<String, Integer> scores,
                             Map<String, List<Card>> hands, long nextRoundMs) {}
-    public record GameOver(String winnerId, Map<String, Integer> scores) {}
+    /** Out of cards in a game for places. place 1 is the winner. */
+    public record PlayerFinished(String playerId, int place) {}
+    /** places runs from first to last in a game for places, and is empty in a game for points. */
+    public record GameOver(String winnerId, Map<String, Integer> scores, List<String> places) {}
 
     public record PlayerState(String playerId, int cardCount, int score) {}
 
-    /** The "game" part of State. hand and playableCardIds are the receiving player's own. */
+    /** The "game" part of State. players are those still holding cards. hand and playableCardIds are the receiving player's own. */
     public record UnoState(int round, Phase phase, String currentPlayerId, int direction, Card topCard, Color color,
-                           int drawPileCount, String unoCatchableId, int targetScore, List<PlayerState> players,
+                           int drawPileCount, String unoCatchableId, int targetScore, boolean positions, List<String> places,
+                           List<PlayerState> players,
                            List<Card> hand, List<Integer> playableCardIds, boolean canDraw) {}
 }

@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.7.0] - 2026-12-31
+
+### Added
+- A player who leaves during a game can come back with the same table code and name, or the Rejoin button, for 5 minutes. The computer plays for them meanwhile (`AWAY`, `engine.rejoin-grace`).
+- UNO for places: play goes on after the first player is out, until everyone has a position. This is now the default on the home page (`positions` option, `PlayerFinished`).
+- Teen Patti with real cash: players bet their own money by hand, and the app deals, keeps the turns and compares hands. The host deals each hand until they stop. People only (`cash` option, `DealNextHand`, `EndGame`, `teenpatti.cash-turn-time`).
+- `GameDefinition.computersAllowed`, for tables that only people may join.
+
+### Changed
+- New look: one header for all games with a red Leave button in the corner, a color for each game, and a chat panel that can be closed.
+- Responsive layouts for phones (upright and sideways), tablets, laptops and large screens.
+- After 60 seconds a dropped player is played by the computer instead of losing their seat, and another player becomes host.
+- Protocol: `LobbyLeft.seatKept`, `lobby.computersAllowed`, `away` on players, `GameOver.places`, `TeenPattiOver.handsWon`.
+
 ## [0.6.0] - 2026-12-31
 
 ### Added

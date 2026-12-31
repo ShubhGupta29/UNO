@@ -10,55 +10,71 @@
   <link rel="stylesheet" href="css/teenpatti.css">
   <script type="module" src="js/main.js"></script>
 </head>
-<body data-screen="home">
+<body data-screen="home" data-game="uno">
 
 <main id="home" class="home">
   <div class="home-cards" id="home-cards" aria-hidden="true"></div>
   <form id="home-form" class="home-form" autocomplete="off">
     <h1>Game night with friends</h1>
+    <div id="rejoin" class="rejoin" hidden>
+      <span id="rejoin-text"></span>
+      <button type="button" id="rejoin-button">Rejoin</button>
+    </div>
     <label>Your name <input id="name" maxlength="20" required></label>
     <div class="home-choice">
       <label>Table code <input id="code" maxlength="5" placeholder="From a friend" autocapitalize="characters" spellcheck="false"></label>
-      <button id="join" type="submit" value="join">Join table</button>
+      <button id="join" type="submit" value="join" class="quiet">Join table</button>
     </div>
+    <h2 class="or">Or start your own</h2>
     <fieldset class="game-choice" id="game-choice" aria-label="Game for a new table">
       <label><input type="radio" name="game" value="uno" checked>UNO</label>
       <label><input type="radio" name="game" value="tambola">Tambola</label>
       <label><input type="radio" name="game" value="teenpatti">Teen Patti</label>
     </fieldset>
     <div class="home-choice">
-      <label class="for-uno">Play to
+      <label class="for-uno">Play
         <select id="target">
-          <option value="1">One round</option>
-          <option value="200">200 points</option>
-          <option value="500" selected>500 points</option>
+          <option value="positions" selected>For 1st, 2nd, 3rd...</option>
+          <option value="1">One round, one winner</option>
+          <option value="200">To 200 points</option>
+          <option value="500">To 500 points</option>
         </select>
       </label>
       <p class="for-tambola muted" hidden>Whoever opens the table calls the numbers.</p>
-      <label class="for-teenpatti" hidden>Play for
+      <label class="for-teenpatti" hidden>Play with
         <select id="hands">
-          <option value="5">5 hands</option>
-          <option value="10" selected>10 hands</option>
-          <option value="20">20 hands</option>
+          <option value="5">Play chips, 5 hands</option>
+          <option value="10" selected>Play chips, 10 hands</option>
+          <option value="20">Play chips, 20 hands</option>
+          <option value="cash">Our own cash</option>
         </select>
       </label>
-      <button id="create" type="submit" value="create" class="quiet">Open a new table</button>
+      <button id="create" type="submit" value="create">Open a new table</button>
     </div>
-    <p class="muted">Playing alone? Open a table and let the computer fill the empty seats.</p>
+    <p id="home-note" class="muted"></p>
   </form>
 </main>
 
 <div id="room" class="room">
-  <header class="top">
-    <div class="others">
-      <ul id="players" class="players" aria-label="Other players"></ul>
-      <p id="direction" class="direction"></p>
-    </div>
+  <header class="bar">
+    <span id="game-name" class="game-name"></span>
     <button id="table-code" class="table-code" title="Copy invite link"></button>
-    <button id="sound" class="quiet small" aria-pressed="true"></button>
-    <button id="leave" class="quiet small">Leave</button>
-    <button id="chat-toggle" class="quiet small chat-toggle">Chat <span id="chat-badge" class="badge" hidden></span></button>
+    <span class="bar-gap"></span>
+    <button id="sound" class="quiet small sound">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M4 9.5v5h3.5L12 18.5v-13L7.500 9.500z" fill="currentColor"/>
+        <path class="when-on" d="M15.500 9a4.200 4.200 0 0 1 0 6M18.300 6.200a8.200 8.200 0 0 1 0 11.600"/>
+        <path class="when-off" d="M16 9.500l5 5M21 9.500l-5 5"/>
+      </svg>
+    </button>
+    <button id="chat-toggle" class="quiet small" aria-controls="chat">Chat<span id="chat-badge" class="badge" hidden></span></button>
+    <button id="leave" class="small leave">Leave</button>
   </header>
+
+  <div class="others">
+    <ul id="players" class="players" aria-label="Other players"></ul>
+    <p id="direction" class="direction"></p>
+  </div>
 
   <section id="table" class="table" aria-label="Table">
     <div id="mat" class="mat">

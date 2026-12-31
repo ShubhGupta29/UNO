@@ -7,6 +7,7 @@ import { HAND_NAMES } from './state.js';
 
 const $ = id => document.getElementById(id);
 const STATUS = { BLIND: 'Blind', SEEN: 'Seen', PACKED: 'Packed', OUT: 'Out of chips' };
+const CASH_NOTE = 'Bet your own money by hand and keep the pot in the middle of your real table. The app deals the cards and keeps the turns.';
 const REASONS = {
   ALL_PACKED: 'Everyone else packed', SHOW: 'Won the show', ALL_IN: 'Best hand after the all in', POT_LIMIT: 'Best hand at the pot limit',
 };
@@ -60,14 +61,16 @@ function renderPanel(state, local, actions) {
   panel.hidden = !over && !waiting;
   if (over) {
     const names = over.winnerIds.map(id => playerName(state, id));
-    const ids = Object.keys(over.chips).sort((a, b) => over.chips[b] - over.chips[a]);
+    const cash = state.game.cash;
+    const totals = cash ? over.handsWon : over.chips;
+    const ids = Object.keys(totals).sort((a, b) => totals[b] - totals[a]);
     panel.replaceChildren(
-      h('h2', { textContent: names.length > 1 ? `${names.join(' and ')} finish level` : `${names[0]} ${names[0] === 'You' ? 'win' : 'wins'} the game` }),
+      h('h2', { textContent: cash ? 'That was the last hand' : names.length > 1 ? `${names.join(' and ')} finish level` : `${names[0]} ${names[0] === 'You' ? 'win' : 'wins'} the game` }),
       startRow(state, local, actions, 'Play again'),
       h('table', {}, h('tbody', {}, ...ids.map(id => h('tr', {},
-        h('th', { textContent: playerName(state, id) }), h('td', { textContent: `${over.chips[id]} chips` }))))));
+        h('th', { textContent: playerName(state, id) }), h('td', { textContent: cash ? `${totals[id]} won` : `${totals[id]} chips` }))))));
   } else if (waiting) {
-    panel.replaceChildren(...lobbyPanel(state, local, actions));
+    panel.replaceChildren(...lobbyPanel(state, local, actions, state.lobby.computersAllowed === false && CASH_NOTE));
   } else {
     panel.replaceChildren();
   }
@@ -126,14 +129,19 @@ function renderSeats(state) {
     name.replaceChildren(h('strong', { textContent: p.name, title: p.computer ? `${p.name} is a computer player` : p.name }),
       game.dealerId === p.playerId ? h('span', { className: 'tp-dealer', textContent: 'D', title: 'Dealer' }) : '', clock || '');
     setCards(cards, player, game.hand, i + 1);
-    foot.replaceChildren(h('b', { textContent: player.chips }),
-      h('span', { textContent: !p.connected ? 'Reconnecting' : player.handType ? HAND_NAMES[player.handType] : STATUS[player.status] }));
+    foot.replaceChildren(h('b', { textContent: game.cash ? `${player.handsWon} won` : player.chips }),
+      h('span', { textContent: p.away ? 'Away' : !p.connected ? 'Reconnecting' : player.handType ? HAND_NAMES[player.handType] : STATUS[player.status] }));
   });
 }
 
 function renderPot(state) {
   const { game } = state;
   const pot = $('tp-pot');
+  if (!game.result && game.cash) {
+    pot.replaceChildren(h('span', { textContent: 'Playing with cash' }), h('strong', { textContent: `Hand ${game.hand}` }),
+      h('span', { textContent: 'Seen pays double what blind pays' }));
+    return;
+  }
   if (!game.result) {
     pot.replaceChildren(
       h('span', { textContent: `Pot, hand ${game.hand} of ${game.hands}` }),
@@ -147,10 +155,11 @@ function renderPot(state) {
   const clock = h('b', { className: 'clock' });
   clock.dataset.clock = '';
   pot.replaceChildren(
-    h('strong', { className: 'tp-winner', textContent: names.length > 1 ? `${names.join(' and ')} share ${won}`
-      : `${names[0]} ${names[0] === 'You' ? 'win' : 'wins'} ${won}` }),
+    h('strong', { className: 'tp-winner', textContent: names.length > 1 ? `${names.join(' and ')} share ${game.cash ? 'the pot' : won}`
+      : `${names[0]} ${names[0] === 'You' ? 'win' : 'wins'} ${game.cash ? 'the pot' : won}` }),
     h('span', { textContent: reason !== 'ALL_PACKED' && type ? `${REASONS[reason]}: ${HAND_NAMES[type]}` : REASONS[reason] }),
-    h('span', {}, game.hand < game.hands ? 'Next hand in ' : 'Results in ', clock));
+    game.cash ? h('span', { textContent: state.lobby.hostId === state.me ? 'Deal again when everyone is ready' : `${playerName(state, state.lobby.hostId)} deals the next hand` })
+      : h('span', {}, game.hand < game.hands ? 'Next hand in ' : 'Results in ', clock));
 }
 
 function renderMe(state, local, actions) {
@@ -163,7 +172,7 @@ function renderMe(state, local, actions) {
   $('tp-me').classList.toggle('packed', me?.status === 'PACKED');
 
   $('tp-info').replaceChildren(h('strong', { textContent: state.names[state.me] }),
-    me ? h('span', {}, h('b', { textContent: me.chips }), ' chips') : '',
+    me ? h('span', {}, h('b', { textContent: game.cash ? me.handsWon : me.chips }), game.cash ? ' won' : ' chips') : '',
     me && game.dealerId === state.me ? h('span', { className: 'tp-dealer', textContent: 'D', title: 'You are the dealer' }) : '');
 
   const cards = $('tp-cards');
@@ -177,23 +186,27 @@ function renderMe(state, local, actions) {
 
   const act = (text, type, data, className = '') =>
     Object.assign(button(text, () => actions.teenPatti(type, data), className), { disabled: local.waiting });
-  const verb = me?.status === 'BLIND' ? 'Blind' : 'Chaal';
+  const deals = game?.cash && game.result && !game.over && state.lobby.hostId === state.me;
+  const price = (text, amount) => game.cash ? text : `${text} ${amount}`;
+  const verb = game?.cash ? 'I have paid' : me?.status === 'BLIND' ? 'Blind' : 'Chaal';
   $('tp-buttons').replaceChildren(...[
     asked && act('Accept', 'AnswerSideShow', { accept: true }),
     asked && act('Refuse', 'AnswerSideShow', { accept: false }, 'quiet'),
-    turn && act(turn.allIn ? `All in ${turn.bet}` : `${verb} ${turn.bet}`, 'Bet', { raise: false }),
+    turn && act(turn.allIn ? `All in ${turn.bet}` : price(verb, turn.bet), 'Bet', { raise: false }),
     turn?.raise != null && act(`Raise ${turn.raise}`, 'Bet', { raise: true }),
-    turn?.show != null && act(`Show ${turn.show}`, 'Show', {}, 'quiet'),
-    turn?.sideShow != null && act(`Side show ${turn.sideShow}`, 'AskSideShow', {}, 'quiet'),
+    turn?.show != null && act(price('Show', turn.show), 'Show', {}, 'quiet'),
+    turn?.sideShow != null && act(price('Side show', turn.sideShow), 'AskSideShow', {}, 'quiet'),
     canSee && act('See cards', 'SeeCards', {}, 'quiet'),
     turn && act('Pack', 'Pack', {}, 'quiet'),
+    deals && act('Deal next hand', 'DealNextHand'),
+    deals && act('End game', 'EndGame', {}, 'quiet'),
   ].filter(Boolean));
 
   const clock = h('b', { className: 'clock' });
   clock.dataset.clock = '';
   const prompt = asked ? [`${playerName(state, game.sideShow.playerId)} wants to compare cards with you `, clock]
     : turn?.allIn ? ['You are short of chips. Go all in or pack ', clock]
-    : turn ? ['Your turn ', clock]
+    : turn ? [game.cash ? 'Your turn. Put your money in '  : 'Your turn ', clock]
     : !me || game.over || game.result ? []
     : me.status === 'PACKED' ? ['You packed this hand']
     : me.status === 'OUT' ? ['You are out of chips']

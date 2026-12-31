@@ -17,7 +17,10 @@ export function newState() {
 const newGame = () => ({
   round: 0, phase: null, current: null, direction: 1, topCard: null, color: null,
   counts: {}, scores: {}, hand: [], drawn: [], turn: null, catchable: null, deadline: null, result: null, winner: null,
+  positions: false, places: [], // when playing on until everyone has a place
 });
+
+export const ordinal = n => `${n}${n % 100 > 10 && n % 100 < 14 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] ?? 'th'}`;
 
 export const playerName = (state, id) =>
   id === state.me ? 'You' : state.lobby?.players.find(p => p.playerId === id)?.name ?? state.names?.[id] ?? 'Someone';
@@ -37,12 +40,13 @@ export function opponents(state) {
  * How the table would fill if the host started now. `chosen` is the table size the host picked, if any;
  * otherwise it stays as it was last match, or starts one above the smallest table.
  */
-export function seating({ players, minPlayers, maxPlayers }, chosen) {
+export function seating({ players, minPlayers, maxPlayers, computersAllowed = true }, chosen) {
   const people = players.filter(p => !p.computer);
+  if (!computersAllowed) chosen = people.length;
   const least = Math.max(minPlayers, people.length);
   const usual = people.length < players.length ? players.length : minPlayers + 1;
   const seats = Math.min(maxPlayers, Math.max(least, chosen ?? usual));
-  return { people: people.length, least, seats, computers: seats - people.length,
+  return { people: people.length, least, seats, computers: computersAllowed ? seats - people.length : 0,
     missing: Math.max(0, minPlayers - people.filter(p => p.connected).length) };
 }
 
@@ -76,6 +80,7 @@ export function apply(state, type, data, now = Date.now()) {
       if (id !== state.me) {
         if (data.event === 'JOINED') say(`${name(id)} joined`);
         if (data.event === 'DISCONNECTED') say(`${name(id)} lost connection`);
+        if (data.event === 'AWAY') say(`${name(id)} stepped away`);
         if (data.event === 'RECONNECTED') say(`${name(id)} is back`);
       }
       if (data.event === 'GAME_STARTED') state.game = newGame();
@@ -103,7 +108,7 @@ export function apply(state, type, data, now = Date.now()) {
       state.game = {
         ...newGame(),
         round: g.round, phase: g.phase, current: g.currentPlayerId, direction: g.direction, topCard: g.topCard,
-        color: g.color, catchable: g.unoCatchableId, hand: g.hand,
+        color: g.color, catchable: g.unoCatchableId, hand: g.hand, positions: g.positions, places: g.places ?? [],
         counts: Object.fromEntries(g.players.map(p => [p.playerId, p.cardCount])),
         scores: Object.fromEntries(g.players.map(p => [p.playerId, p.score])),
         turn: g.currentPlayerId === state.me ? { phase: g.phase, playable: g.playableCardIds, canDraw: g.canDraw } : null,
@@ -115,7 +120,7 @@ export function apply(state, type, data, now = Date.now()) {
     case 'RoundStarted':
       state.game = {
         ...newGame(), scores: game?.scores ?? {}, round: data.round, topCard: data.topCard, color: data.color,
-        direction: data.direction, counts: data.cardCounts,
+        direction: data.direction, counts: data.cardCounts, positions: data.positions,
       };
       state.feed = [];
       say(`Round ${data.round} opens on ${cardName(data.topCard)}`);
@@ -194,7 +199,13 @@ export function apply(state, type, data, now = Date.now()) {
       });
       break;
 
+    case 'PlayerFinished':
+      game.places = [...game.places, data.playerId];
+      did(data.playerId, `finished ${ordinal(data.place)}`, `finished ${ordinal(data.place)}`);
+      break;
+
     case 'GameOver':
+      if (data.places?.length) game.places = data.places;
       Object.assign(game, { phase: 'GAME_OVER', current: null, turn: null, deadline: null, scores: data.scores, winner: data.winnerId });
       break;
   }

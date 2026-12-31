@@ -20,7 +20,7 @@ public interface Game {
     Record stateFor(String playerId);
 
     /**
-     * What a computer player in this seat wants to do now, or null for nothing. Asked again after every change,
+     * What a computer in this seat, or standing in for a player who is away, wants to do now, or null for nothing. Asked again after every change,
      * so it must change no state itself. Decide from {@link #stateFor} so that computers cannot see hidden cards.
      */
     Record computerMove(String playerId);

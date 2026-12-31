@@ -28,19 +28,21 @@ public final class LobbyMessages {
     // ---- server -> client ----
     public enum LobbyStatus { WAITING, PLAYING }
 
-    public enum LobbyEvent { JOINED, LEFT, DISCONNECTED, RECONNECTED, GAME_STARTED, GAME_FINISHED }
+    public enum LobbyEvent { JOINED, LEFT, DISCONNECTED, AWAY, RECONNECTED, GAME_STARTED, GAME_FINISHED }
 
-    public record PlayerInfo(String playerId, String name, boolean connected, boolean computer) {}
+    /** away means the computer plays for them until they come back. */
+    public record PlayerInfo(String playerId, String name, boolean connected, boolean computer, boolean away) {}
 
     public record LobbyInfo(String lobbyCode, String gameId, LobbyStatus status, String hostId,
-                            int minPlayers, int maxPlayers, List<PlayerInfo> players) {}
+                            int minPlayers, int maxPlayers, boolean computersAllowed, List<PlayerInfo> players) {}
 
     /** Private. sessionToken is the player's secret for Reconnect. */
     public record LobbyJoined(String playerId, String sessionToken, LobbyInfo lobby, List<ChatMessage> chatHistory) {}
 
     public record LobbyUpdated(LobbyEvent event, String playerId, LobbyInfo lobby) {}
 
-    public record LobbyLeft(String lobbyCode) {}
+    /** seatKept means Reconnect with the same token still works for a while. */
+    public record LobbyLeft(String lobbyCode, boolean seatKept) {}
 
     /** toPlayerId is null for group chat. Private messages reach only the sender and that player. */
     public record ChatMessage(String playerId, String name, String text, long sentAt, String toPlayerId) {}

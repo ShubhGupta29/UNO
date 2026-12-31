@@ -25,7 +25,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 /** Real server, real sockets. */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {
-        "uno.turn-time=5s", "uno.next-round-delay=20ms", "engine.reconnect-grace=1s",
+        "uno.turn-time=5s", "uno.next-round-delay=20ms", "engine.reconnect-grace=1s", "engine.rejoin-grace=1s",
         "engine.max-messages-per-second=500", "engine.computer-think-time=2ms",
         "tambola.last-claims-time=2s",
         "teenpatti.next-hand-delay=20ms"})
@@ -266,6 +266,52 @@ class LiveMultiplayerTest {
         newerTab.send("Reconnect", "sessionToken", dropped.token);
         newerTab.seated();
         back.closed.orTimeout(5, TimeUnit.SECONDS).join();
+    }
+
+    @Test
+    void aPlayerWhoLeftByMistakeGetsTheirSeatBack() {
+        List<Client> table = lobby("uno", 3, Map.of());
+        Client host = table.getFirst(), other = table.get(1);
+        host.send("StartGame");
+        host.await("TurnStarted");
+        host.send("LeaveLobby");
+        assertThat(host.await("LobbyLeft").get("seatKept").asBoolean()).isTrue();
+        JsonNode away = other.await("LobbyUpdated", d -> d.get("event").asText().equals("AWAY")).get("lobby");
+        assertThat(away.get("hostId").asText()).as("someone present runs the table").isEqualTo(other.id);
+        assertThat(away.get("players").get(0).get("away").asBoolean()).isTrue();
+
+        host.send("Reconnect", "sessionToken", host.token); // the same socket, as on the home page
+        JsonNode back = host.await("State");
+        assertThat(back.get("lobby").get("players").get(0).get("away").asBoolean()).isFalse();
+        assertThat(back.get("game").get("hand")).isNotEmpty();
+        other.await("LobbyUpdated", d -> d.get("event").asText().equals("RECONNECTED"));
+        host.send("RequestState");
+        host.send("Chat", "text", "sorry");
+        other.await("ChatMessage");
+    }
+
+    @Test
+    void theComputerFinishesTheGameForSomeoneWhoLeft() {
+        List<Client> table = lobby("uno", 3, Map.of("positions", true));
+        table.get(0).autoplay();
+        table.get(1).autoplay();
+        table.getFirst().send("StartGame");
+        table.get(2).await("TurnStarted");
+        table.get(2).send("LeaveLobby");
+        assertThat(table.getFirst().await("GameOver").get("places")).hasSizeBetween(2, 3);
+        table.getFirst().await("LobbyUpdated", d -> d.get("event").asText().equals("LEFT"));
+    }
+
+    @Test
+    void aCashTableSeatsPeopleOnly() {
+        List<Client> table = lobby("teenpatti", 2, Map.of("cash", true));
+        Client host = table.getFirst();
+        host.send("StartGame", "seats", 4);
+        host.await("Error", d -> d.get("message").asText().contains("people only"));
+        host.send("StartGame");
+        JsonNode started = host.await("LobbyUpdated", d -> d.get("event").asText().equals("GAME_STARTED"));
+        assertThat(started.get("lobby").get("computersAllowed").asBoolean()).isFalse();
+        assertThat(host.await("Table").get("table").get("cash").asBoolean()).isTrue();
     }
 
     @Test

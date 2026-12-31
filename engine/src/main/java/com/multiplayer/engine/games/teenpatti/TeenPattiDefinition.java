@@ -42,12 +42,25 @@ public class TeenPattiDefinition implements GameDefinition {
         return TeenPattiMessages.ACTIONS;
     }
 
-    /** Option hands: how many hands to play. It ends sooner if only one player can still pay the boot. */
+    /** Nobody can owe a computer real money. */
+    @Override
+    public boolean computersAllowed(JsonNode options) {
+        return !cash(options);
+    }
+
+    private static boolean cash(JsonNode options) {
+        return options.path("cash").asBoolean();
+    }
+
+    /**
+     * Option hands: how many hands to play. It ends sooner if only one player can still pay the boot.
+     * Option cash: players bet their own money at their own table, and the host deals until they stop.
+     */
     @Override
     public Game create(List<String> playerIds, JsonNode options, GameContext context) {
         JsonNode chosen = options.path("hands");
         int hands = chosen.isMissingNode() || chosen.isNull() ? DEFAULT_HANDS : chosen.asInt(-1);
         if (hands < 1 || hands > MAX_HANDS) throw new GameException("BAD_OPTIONS", "hands must be 1 to " + MAX_HANDS);
-        return new TeenPattiGame(playerIds, hands, settings, random, context);
+        return new TeenPattiGame(playerIds, hands, cash(options), settings, random, context);
     }
 }

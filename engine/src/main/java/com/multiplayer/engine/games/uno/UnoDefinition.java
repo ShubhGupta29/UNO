@@ -42,7 +42,10 @@ public class UnoDefinition implements GameDefinition {
         return UnoMessages.ACTIONS;
     }
 
-    /** Option targetScore: points that win the match. 1 makes it a single round. */
+    /**
+     * Option positions: true plays one deal on until everyone has a place.
+     * Otherwise targetScore is the points that win the match; 1 makes it a single round.
+     */
     @Override
     public Game create(List<String> playerIds, JsonNode options, GameContext context) {
         JsonNode target = options.path("targetScore");
@@ -50,6 +53,6 @@ public class UnoDefinition implements GameDefinition {
         if (targetScore < 1 || targetScore > MAX_TARGET_SCORE) {
             throw new GameException("BAD_OPTIONS", "targetScore must be 1 to " + MAX_TARGET_SCORE);
         }
-        return new UnoGame(playerIds, targetScore, settings, random, context);
+        return new UnoGame(playerIds, targetScore, options.path("positions").asBoolean(), settings, random, context);
     }
 }

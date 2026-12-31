@@ -14,6 +14,7 @@ export function soundFor(type, data, me) {
     case 'DirectionChanged': return 'reverse';
     case 'UnoCalled': return 'uno';
     case 'UnoCaught': return 'caught';
+    case 'PlayerFinished': return data.playerId === me ? 'win' : 'reverse';
     case 'RoundOver': return data.winnerId === me ? 'win' : 'lose';
     case 'ChatMessage': return data.playerId === me ? null : 'chat';
     default: return null;

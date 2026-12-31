@@ -13,8 +13,10 @@ spring:
 engine:
   # Comma-separated origin patterns allowed to open a WebSocket.
   allowed-origins: ${ALLOWED_ORIGINS:http://localhost:*,http://127.0.0.1:*}
-  # How long a dropped player keeps their seat.
+  # How long the game waits for a dropped player before the computer plays for them.
   reconnect-grace: 60s
+  # How long the computer then keeps their seat. A player who leaves during a game gets this at once.
+  rejoin-grace: 5m
   # A socket that sends nothing for this long is closed. Clients send Ping every 15s,
   # but browsers slow background tabs to one timer a minute.
   idle-timeout: 90s
@@ -35,6 +37,8 @@ tambola:
 
 teenpatti:
   turn-time: 25s
+  # With real cash there is money to count, and running out of time costs the hand.
+  cash-turn-time: 2m
   # How long a player has to answer a side show; no answer means no.
   side-show-time: 12s
   # Time to look at the cards before the next hand.

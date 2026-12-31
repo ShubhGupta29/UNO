@@ -49,9 +49,13 @@ class UnoGameTest {
 
     /** A, B, C (and so on) seated; it is A's turn on a red five; everyone holds two blue nines. */
     private void table(int players) {
+        table(players, false);
+    }
+
+    private void table(int players, boolean positions) {
         out = new Recorder();
         List<String> ids = List.of("A", "B", "C", "D", "E", "F", "G").subList(0, players);
-        game = new UnoGame(ids, 500, SETTINGS, new Random(1), out);
+        game = new UnoGame(ids, 500, positions, SETTINGS, new Random(1), out);
         game.start();
         game.seats.forEach(s -> {
             s.hand.clear();
@@ -93,6 +97,59 @@ class UnoGameTest {
     private void assertRefused(String code, Runnable action) {
         assertThatThrownBy(action::run).isInstanceOfSatisfying(GameException.class,
                 e -> assertThat(e.code()).isEqualTo(code));
+    }
+
+    /** Leaves the player only this card, and plays it. */
+    private void playLast(String id, Color color, Value value) {
+        hand(id).clear();
+        play(id, give(id, color, value), BLUE, false);
+    }
+
+    @Test
+    void playGoesOnUntilEveryoneHasAPlace() {
+        table(4, true);
+        playLast("A", RED, SEVEN);
+        assertThat(out.last(PlayerFinished.class)).isEqualTo(new PlayerFinished("A", 1));
+        assertThat(out.finished).isFalse();
+        assertTurn("B", Phase.PLAY);
+        assertRefused("NOT_PLAYING", () -> game.onAction("A", new DrawCard()));
+
+        playLast("B", RED, SKIP); // C is skipped even though B is gone
+        assertTurn("D", Phase.PLAY);
+        playLast("D", RED, SIX);
+        assertThat(out.finished).isTrue();
+        assertThat(out.last(GameOver.class).places()).containsExactly("A", "B", "D", "C");
+        assertThat(out.last(GameOver.class).winnerId()).isEqualTo("A");
+    }
+
+    @Test
+    void aLastActionCardStillWorksWhenPlayingForPlaces() {
+        table(4, true);
+        playLast("A", RED, REVERSE);
+        assertTurn("D", Phase.PLAY);
+        playLast("D", RED, DRAW_TWO);
+        assertThat(hand("C")).hasSize(4);
+        assertTurn("B", Phase.PLAY);
+
+        table(3, true);
+        playLast("A", null, WILD_DRAW_FOUR);
+        assertThat(out.last(PlayerFinished.class)).as("not out until the challenge is settled").isNull();
+        game.onAction("B", new RespondDrawFour(false));
+        assertThat(out.last(PlayerFinished.class).playerId()).isEqualTo("A");
+        assertThat(hand("B")).hasSize(6);
+        assertTurn("C", Phase.PLAY);
+    }
+
+    @Test
+    void leavingDoesNotDisturbThePlacesAlreadyWon() {
+        table(4, true);
+        playLast("A", RED, SEVEN);
+        game.onPlayerRemoved("A");
+        assertTurn("B", Phase.PLAY);
+        game.onPlayerRemoved("B");
+        assertTurn("C", Phase.PLAY);
+        game.onPlayerRemoved("D");
+        assertThat(out.last(GameOver.class).places()).containsExactly("A", "C");
     }
 
     @Test
@@ -342,7 +399,7 @@ class UnoGameTest {
             Random random = new Random(seed * 31L + players);
             Recorder recorder = new Recorder();
             List<String> ids = List.of("A", "B", "C", "D", "E", "F", "G").subList(0, players);
-            UnoGame g = new UnoGame(ids, 200, SETTINGS, random, recorder);
+            UnoGame g = new UnoGame(ids, 200, seed % 2 == 1, SETTINGS, random, recorder);
             g.start();
             int steps = 0;
             while (!recorder.finished) {

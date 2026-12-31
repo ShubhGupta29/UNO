@@ -24,7 +24,7 @@ export function render(state, local, actions) {
 function renderPlayers(state, actions) {
   $('players').replaceChildren(...opponents(state).map(p => {
     const score = state.game && (state.game.scores[p.playerId] ?? 0);
-    const status = !p.connected ? 'reconnecting' : score != null ? `${score} pts` : p.computer ? 'computer' : p.playerId === state.lobby.hostId ? 'host' : '';
+    const status = p.away ? 'away' : !p.connected ? 'reconnecting' : score != null ? `${score} pts` : p.computer ? 'computer' : p.playerId === state.lobby.hostId ? 'host' : '';
     const tile = p.computer ? h('div', { className: 'seat', title: `${p.name} is a computer player` })
       : button('', () => actions.openChat(p.playerId), 'seat');
     if (!p.computer) tile.title = `Message ${p.name}`;

@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.3.0] - 2026-12-31
+
+### Added
+- The host picks how many other players they want (up to 6 in UNO, 19 in Tambola) and can fill the empty seats with computer players, or start with people only.
+- Computer players are labeled at the table and have no private chat.
+
+### Changed
+- "Play again" sits above the scores, so it stays in view at a full table.
+
+### Fixed
+- A full Tambola table no longer pushes the number board over the ticket.
+
 ## [0.2.0] - 2026-12-31
 
 ### Added

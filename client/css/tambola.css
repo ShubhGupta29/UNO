@@ -2,11 +2,14 @@
 body[data-game="tambola"] .me, body:not([data-game="tambola"]) :is(.caller, .tambola-me) { display: none; }
 
 /* players: up to nineteen others, so one short line each */
+/* A full table scrolls after three rows, so the board always fits above the ticket. */
+body[data-game="tambola"] .players { gap: 6px; max-height: 108px; overflow-y: auto; scrollbar-width: thin; }
+body[data-game="tambola"] .direction { display: none; }
 body[data-game="tambola"] .players li { flex: none; }
 .players li.away { opacity: .55; }
-button.seat { white-space: nowrap; display: flex; gap: 8px; align-items: baseline; background: var(--wood-2); color: var(--cream); padding: 9px 12px; font-size: 14px; }
-button.seat strong { max-width: 90px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.2; }
-button.seat span { color: var(--muted); font-weight: 400; font-size: 13px; }
+.seat { border-radius: 9px; line-height: 1; white-space: nowrap; display: flex; gap: 6px; align-items: baseline; background: var(--wood-2); color: var(--cream); padding: 7px 9px; font-size: 14px; }
+.seat strong { max-width: 90px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.2; }
+.seat span { color: var(--muted); font-weight: 400; font-size: 13px; }
 
 /* the caller */
 .caller { display: grid; grid-template-columns: auto auto; align-items: center; gap: clamp(24px, 5vw, 70px); }
@@ -62,5 +65,5 @@ button.prize.won span { color: var(--cream); }
   .ticket { grid-template-columns: repeat(9, 1fr); padding: 6px; }
   .prizes { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-row: 2; }
   button.prize { padding: 8px 9px; font-size: 13px; }
-  body[data-game="tambola"] .players button.seat strong { max-width: 70px; }
+  body[data-game="tambola"] .players .seat strong { max-width: 70px; }
 }

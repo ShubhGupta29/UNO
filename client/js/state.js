@@ -33,6 +33,19 @@ export function opponents(state) {
   return [...players.slice(mine + 1), ...players.slice(0, Math.max(mine, 0))];
 }
 
+/**
+ * How the table would fill if the host started now. `chosen` is the table size the host picked, if any;
+ * otherwise it stays as it was last match, or starts one above the smallest table.
+ */
+export function seating({ players, minPlayers, maxPlayers }, chosen) {
+  const people = players.filter(p => !p.computer);
+  const least = Math.max(minPlayers, people.length);
+  const usual = people.length < players.length ? players.length : minPlayers + 1;
+  const seats = Math.min(maxPlayers, Math.max(least, chosen ?? usual));
+  return { people: people.length, least, seats, computers: seats - people.length,
+    missing: Math.max(0, minPlayers - people.filter(p => p.connected).length) };
+}
+
 function setLobby(state, lobby) {
   state.lobby = lobby;
   state.names ??= {};

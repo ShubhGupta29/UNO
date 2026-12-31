@@ -13,7 +13,7 @@ export function render(state, local, actions) {
   $('mat').hidden = true;
   $('feed').replaceChildren(...state.feed.map(text => h('li', { textContent: text })));
   renderPlayers(state, actions);
-  renderPanel(state, actions);
+  renderPanel(state, local, actions);
   renderCaller(state.game, !$('panel').hidden);
   renderTicket(state, actions);
   renderPrizes(state, actions);
@@ -23,16 +23,17 @@ export function render(state, local, actions) {
 
 function renderPlayers(state, actions) {
   $('players').replaceChildren(...opponents(state).map(p => {
-    const score = state.game?.scores[p.playerId];
-    const status = !p.connected ? 'reconnecting' : score != null ? `${score} pts` : p.playerId === state.lobby.hostId ? 'host' : '';
-    const tile = button('', () => actions.openChat(p.playerId), 'seat');
-    tile.title = `Message ${p.name}`;
+    const score = state.game && (state.game.scores[p.playerId] ?? 0);
+    const status = !p.connected ? 'reconnecting' : score != null ? `${score} pts` : p.computer ? 'computer' : p.playerId === state.lobby.hostId ? 'host' : '';
+    const tile = p.computer ? h('div', { className: 'seat', title: `${p.name} is a computer player` })
+      : button('', () => actions.openChat(p.playerId), 'seat');
+    if (!p.computer) tile.title = `Message ${p.name}`;
     tile.append(h('strong', { textContent: p.name }), h('span', { textContent: status }));
     return h('li', { className: p.connected ? '' : 'away' }, tile);
   }));
 }
 
-function renderPanel(state, actions) {
+function renderPanel(state, local, actions) {
   const panel = $('panel');
   const over = state.game?.over;
   const waiting = state.lobby.status === 'WAITING';
@@ -45,13 +46,13 @@ function renderPanel(state, actions) {
       : `${names[0]} ${names[0] === 'You' ? 'win' : 'wins'} with ${top} points`;
     panel.replaceChildren(
       h('h2', { textContent: title }),
+      startRow(state, local, actions, 'Play again'),
       h('table', {}, h('tbody', {}, ...over.prizes.map(p => h('tr', {},
         h('th', { textContent: PRIZE_NAMES[p.prize] }),
         h('td', { textContent: p.winnerId ? playerName(state, p.winnerId) : 'Not claimed', className: p.winnerId ? '' : 'muted' }),
-        h('td', { textContent: p.points }))))),
-      startRow(state, actions, 'Play again'));
+        h('td', { textContent: p.points }))))));
   } else if (waiting) {
-    panel.replaceChildren(...lobbyPanel(state, actions));
+    panel.replaceChildren(...lobbyPanel(state, local, actions));
   } else {
     panel.replaceChildren();
   }

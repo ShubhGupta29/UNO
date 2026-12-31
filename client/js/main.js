@@ -15,7 +15,7 @@ const NAME = 'uno.name';
 
 const state = newState();
 /** Things only this screen cares about; the server never sees them. */
-const local = { waiting: false, wildCard: null, unoArmed: false, chatOpen: false };
+const local = { waiting: false, wildCard: null, unoArmed: false, chatOpen: false, seats: null };
 
 /** What each game brings: its reducer, its screen, its sounds, and anything extra a message sets off. */
 const GAMES = {
@@ -62,7 +62,7 @@ const net = connect({
     if (type === 'Pong') return;
     if (type === 'Error') return onError(data);
     if (type === 'LobbyJoined') sessionStorage.setItem(TOKEN, data.sessionToken);
-    if (type === 'LobbyLeft') sessionStorage.removeItem(TOKEN);
+    if (type === 'LobbyLeft') { sessionStorage.removeItem(TOKEN); local.seats = null; }
     if (type === 'TurnStarted') Object.assign(local, { waiting: false, wildCard: null, unoArmed: false });
     const game = gameOf(data.lobby ?? state.lobby);
     const motion = game.motionFor(state, type, data);
@@ -123,7 +123,13 @@ const actions = {
     toast(`${number} has not been called yet`);
   },
   claim(prize) { net.send('ClaimPrize', { prize }); },
-  start() { net.send('StartGame'); },
+  /** seats is the table size to fill with computers; leave it out to play with people only. */
+  start(seats) { net.send('StartGame', { seats }); },
+  setSeats(seats) {
+    local.seats = seats;
+    update();
+    queueMicrotask(() => $('seats')?.focus()); // the panel was just rebuilt
+  },
   openChat(id) {
     state.chatWith = id;
     delete state.unread[id ?? 'all'];

@@ -4,7 +4,7 @@ Multiplayer UNO (3 to 7 players) and Tambola (2 to 20), on a Java engine that ca
 
 - `engine/`: Java 21, Spring Boot, WebSockets
 - `client/`: plain HTML, CSS and JavaScript, no build step
-- `tools/bots.mjs`: simple players for trying the game alone
+- `tools/bots.mjs`: players that join over a real connection, for testing
 - [docs/PROTOCOL.md](docs/PROTOCOL.md): every message, and how a game runs
 - [docs/ADDING-A-GAME.md](docs/ADDING-A-GAME.md): how to plug in 3 Patti and others
 
@@ -18,7 +18,9 @@ From `engine/`:
 
 Open <http://localhost:8080>, enter a name and open a table. Friends on the same network can use `http://<your IP>:8080` and the table code. Each browser tab is its own player.
 
-To fill either game's table with two bots:
+To play alone, or with fewer friends than you want, the host picks how many other players to have and starts with computer players in the empty seats. A friend who joins between games takes a computer's seat when the table is full.
+
+To test with two extra players over real connections:
 
 ```powershell
 node tools/bots.mjs <TABLE CODE> 2
@@ -50,5 +52,6 @@ node --test client/test/state.test.mjs client/test/tambola.test.mjs
 
 ## Version history
 
+- **0.3.0**: Choose the table size and fill empty seats with computers, so you can play alone.
 - **0.2.0**: Computer players in the engine.
 - **0.1.0**: Generic multiplayer engine with UNO and Tambola, and a browser client.

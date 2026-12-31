@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { soundFor, soundNames } from '../js/sound.js';
-import { apply, conversationOf, newState, opponents } from '../js/state.js';
+import { apply, conversationOf, newState, opponents, seating } from '../js/state.js';
 
 const lobby = (status = 'PLAYING') => ({ lobbyCode: 'ABCDE', status, hostId: 'a', minPlayers: 3, maxPlayers: 7,
   players: ['a', 'b', 'c'].map(id => ({ playerId: id, name: id.toUpperCase(), connected: true })) });
@@ -16,6 +16,17 @@ function playing(me = 'b') {
 
 test('opponents are listed in turn order after me', () => {
   assert.deepEqual(opponents(playing('b')).map(p => p.playerId), ['c', 'a']);
+});
+
+test('the table size decides how many computers fill it', () => {
+  const table = (people, computers = 0) => ({ minPlayers: 3, maxPlayers: 7, players:
+    Array.from({ length: people + computers }, (_, i) => ({ connected: true, computer: i >= people })) });
+  const of = (lobby, chosen) => { const s = seating(lobby, chosen); return [s.seats, s.computers, s.missing]; };
+  assert.deepEqual(of(table(1)), [4, 3, 2]);
+  assert.deepEqual(of(table(1), 7), [7, 6, 2]);
+  assert.deepEqual(of(table(5), 4), [5, 0, 0], 'friends are never left out');
+  assert.deepEqual(of(table(2, 4)), [6, 4, 1], 'a rematch keeps the size');
+  assert.deepEqual(of(table(1), 20), [7, 6, 2]);
 });
 
 test('a card on the table updates everyone, my turn arrives separately', () => {

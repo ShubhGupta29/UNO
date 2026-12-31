@@ -1,7 +1,7 @@
 // Draws the state. Reads it, never changes it; everything the player does goes out through `actions`.
 
 import { cardBack, cardFace } from './cards.js';
-import { cardName, colorName, conversationOf, opponents, playerName } from './state.js';
+import { cardName, colorName, conversationOf, opponents, playerName, seating } from './state.js';
 
 const $ = id => document.getElementById(id);
 const COLORS = ['RED', 'YELLOW', 'GREEN', 'BLUE'];
@@ -23,7 +23,7 @@ export function render(state, local, actions) {
   renderPlayers(state, actions);
   renderDirection(state.game);
   renderTable(state, local, actions);
-  renderPanel(state, actions);
+  renderPanel(state, local, actions);
   renderChat(state, local, actions);
   renderMe(state, local, actions);
   tick(state);
@@ -56,6 +56,7 @@ function renderPlayers(state, actions) {
       fan.append(h('b', { textContent: count, title: `${count} cards` }));
     }
     const status = !p.connected ? 'reconnecting' : id === state.lobby.hostId && !game?.phase ? 'host'
+      : p.computer && !game?.phase ? 'computer'
       : game?.scores[id] != null ? `${game.scores[id]} pts` : '';
     const tile = h('li', { className: `player${active ? ' active' : ''}${p.connected ? '' : ' away'}` },
       h('div', { className: 'player-name' }, h('strong', { textContent: p.name, title: p.name }), active && h('span', { className: 'clock' })),
@@ -63,6 +64,7 @@ function renderPlayers(state, actions) {
       h('div', { className: 'player-foot' }, h('span', { textContent: status }),
         game?.catchable === id
           ? button('Catch!', () => actions.catchUno(id), 'small catch')
+          : p.computer ? game?.phase && h('span', { textContent: 'computer' })
           : button('Message', () => actions.openChat(id), 'link')));
     if (active) tile.querySelector('.clock').dataset.clock = '';
     tile.dataset.player = id;
@@ -105,24 +107,29 @@ const panelKind = ({ lobby, game }) =>
   game?.winner ? 'winner' : game?.result ? 'round' : game?.phase === 'ROUND_OVER' ? 'pause' : lobby.status === 'WAITING' ? 'waiting' : null;
 
 /** What the host needs to start, or who everyone else is waiting for. */
-export function startRow(state, actions, label) {
+export function startRow(state, local, actions, label) {
   const { lobby } = state;
-  const missing = lobby.minPlayers - lobby.players.filter(p => p.connected).length;
-  return lobby.hostId === state.me
-    ? h('div', { className: 'row' }, Object.assign(button(label, actions.start, ''), { disabled: missing > 0 }),
-        missing > 0 && h('span', { textContent: `${missing} more to start` }))
-    : h('p', { textContent: `Waiting for ${playerName(state, lobby.hostId)} to start` });
+  if (lobby.hostId !== state.me) return h('p', { textContent: `Waiting for ${playerName(state, lobby.hostId)} to start` });
+  const { least, seats, computers, missing } = seating(lobby, local.seats);
+  const size = h('select', { id: 'seats', onchange: e => actions.setSeats(Number(e.target.value)) });
+  for (let n = least; n <= lobby.maxPlayers; n++) size.append(h('option', { value: n, textContent: n - 1, selected: n === seats }));
+  return h('div', { className: 'start' },
+    h('label', {}, 'How many other players?', size),
+    h('div', { className: 'row' },
+      computers > 0 && button(`${label} with ${computers} computer player${computers > 1 ? 's' : ''}`, () => actions.start(seats), ''),
+      !missing && button(computers > 0 ? `${label} without computers` : label, () => actions.start(), computers > 0 ? 'quiet' : '')),
+    missing > 0 && h('p', { className: 'muted', textContent: `Or wait for ${missing} more to join and play without computers.` }));
 }
 
 /** The waiting room, the same for every game. */
-export const lobbyPanel = (state, actions) => [
+export const lobbyPanel = (state, local, actions) => [
   h('p', { textContent: 'Table code' }),
   h('div', { className: 'code', textContent: state.lobby.lobbyCode }),
   h('div', { className: 'row' }, button('Copy invite link', actions.copyInvite, 'quiet small'),
-    h('span', { textContent: `${state.lobby.players.length} of ${state.lobby.maxPlayers} seated` })),
-  startRow(state, actions, 'Start game')];
+    h('span', { textContent: `${seating(state.lobby).people} of ${state.lobby.maxPlayers} seated` })),
+  startRow(state, local, actions, 'Start game')];
 
-function renderPanel(state, actions) {
+function renderPanel(state, local, actions) {
   const kind = panelKind(state);
   const panel = $('panel');
   panel.hidden = !kind;
@@ -130,7 +137,7 @@ function renderPanel(state, actions) {
   const { game } = state;
 
   if (kind === 'waiting') {
-    panel.replaceChildren(...lobbyPanel(state, actions));
+    panel.replaceChildren(...lobbyPanel(state, local, actions));
   } else if (kind === 'pause') {
     panel.replaceChildren(h('h2', { textContent: 'Next round soon' }), clock());
   } else {
@@ -140,12 +147,13 @@ function renderPanel(state, actions) {
     panel.replaceChildren(
       h('h2', { textContent: `${playerName(state, winner)} ${verb} the ${kind === 'winner' ? 'game' : 'round'}` }),
       game.result && h('p', { textContent: `${game.result.points} points from the cards left over` }) || '',
+      // Above the scores, so a long table never pushes it out of sight.
+      kind === 'winner' ? startRow(state, local, actions, 'Play again') : h('p', {}, 'Next round in ', clock()),
       h('table', {}, h('tbody', {}, ...ids.map(id => {
         const left = h('td', { className: 'leftover' });
         for (const c of game.result?.hands[id] ?? []) left.append(cardFace(c));
         return h('tr', {}, h('th', { textContent: playerName(state, id) }), left, h('td', { textContent: game.scores[id] }));
-      }))),
-      kind === 'winner' ? startRow(state, actions, 'Play again') : h('p', {}, 'Next round in ', clock()));
+      }))));
   }
 }
 
@@ -169,7 +177,7 @@ export function renderChat(state, local, actions) {
     el.setAttribute('aria-selected', state.chatWith === id);
     return el;
   };
-  $('chat-tabs').replaceChildren(tab(null, 'Everyone'), ...opponents(state).map(p => tab(p.playerId, p.name)));
+  $('chat-tabs').replaceChildren(tab(null, 'Everyone'), ...opponents(state).filter(p => !p.computer).map(p => tab(p.playerId, p.name)));
 
   const log = $('chat-log');
   const messages = state.chat.filter(m => conversationOf(state, m) === state.chatWith);

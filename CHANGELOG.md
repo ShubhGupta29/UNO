@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.6.0] - 2026-12-31
+
+### Added
+- The table code is in the header for every player, before and during a game. Clicking it copies the invite link.
+- `GameContext.hostId`, so a game can give the host a special role.
+
+### Changed
+- Tambola numbers no longer come on a timer. The host rolls out each one with a "Call next number" button (`CallNumber`).
+
+### Removed
+- Tambola's `callSeconds` option, the `tambola.first-call-delay` and `tambola.call-time` settings, and `firstCallMs` and `nextCallMs` in its messages.
+
 ## [0.5.0] - 2026-12-31
 
 ### Added

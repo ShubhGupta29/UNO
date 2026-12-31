@@ -91,6 +91,7 @@ public class LobbyManager {
         @Override public void broadcast(Record message) {}
         @Override public void send(String playerId, Record message) {}
         @Override public void setTimer(Duration delay) {}
+        @Override public String hostId() { return null; }
         @Override public void finish() {}
     };
 }

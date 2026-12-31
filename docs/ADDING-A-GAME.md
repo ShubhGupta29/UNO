@@ -13,7 +13,7 @@ To add a game, create a package under `games` with:
 
 Nothing in `core` or `ws` changes. Clients then send `CreateLobby` with the new `gameId`.
 
-Through `GameContext` a game can `broadcast`, `send` to one player, `setTimer`, and `finish`.
+Through `GameContext` a game can `broadcast`, `send` to one player, `setTimer`, ask for the `hostId`, and `finish`.
 
 ## Threading rules
 
@@ -35,7 +35,7 @@ Tambola and Teen Patti are the examples to copy, each with a folder in `client/j
 
 | | UNO | Tambola | Teen Patti |
 |---|---|---|---|
-| Timer | Turn clock | Calls the next number | Turn clock |
+| Pace | Turn clock | The host calls each number | Turn clock |
 | Private | Hand | Ticket and marks | Cards, once the player looks |
 | Who acts | One player at a time | Everyone at once | One at a time, but anyone may look at their cards |
 | Updates | One message per change | One message per change | A short message, then the whole table as that player may see it |

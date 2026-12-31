@@ -127,7 +127,7 @@ Engine rules, for online play:
 
 ## Tambola messages
 
-`CreateLobby` options for Tambola: `{ "callSeconds": 5 }` (2 to 15).
+Tambola has no `CreateLobby` options.
 
 Prizes: `EARLY_FIVE` (10 points), `TOP_LINE`, `MIDDLE_LINE`, `BOTTOM_LINE`, `FOUR_CORNERS` (15 each), `FULL_HOUSE` (30).
 
@@ -135,6 +135,7 @@ Prizes: `EARLY_FIVE` (10 points), `TOP_LINE`, `MIDDLE_LINE`, `BOTTOM_LINE`, `FOU
 
 | Type | Data | When |
 |---|---|---|
+| `CallNumber` | | Host only: rolls out the next number. If the host leaves, the next host takes over. |
 | `MarkNumber` | `number` | The number is on your ticket and has been called, at any time since. |
 | `ClaimPrize` | `prize` | You have marked every number it needs and nobody has won it. |
 
@@ -142,9 +143,9 @@ Prizes: `EARLY_FIVE` (10 points), `TOP_LINE`, `MIDDLE_LINE`, `BOTTOM_LINE`, `FOU
 
 | Type | To | Data |
 |---|---|---|
-| `CallingStarted` | All | `prizes`, `firstCallMs` |
+| `CallingStarted` | All | `prizes` |
 | `TicketDealt` | **You** | `ticket`: three rows of nine numbers, `0` for a blank |
-| `NumberCalled` | All | `number`, `count`, `nextCallMs` |
+| `NumberCalled` | All | `number`, `count` |
 | `Marked` | **You** | `marked` (all your marks), `claimable` (open prizes you can claim now) |
 | `PrizeWon` | All | `prize`, `playerId`, `points`, `scores` |
 | `LastClaims` | All | `closesMs`: all 90 are out |
@@ -156,6 +157,7 @@ Prizes: `EARLY_FIVE` (10 points), `TOP_LINE`, `MIDDLE_LINE`, `BOTTOM_LINE`, `FOU
 
 ### Tambola rules in force
 
+- The host calls the numbers, at whatever pace suits the table.
 - One ticket each: 15 numbers, five in every row, at least one in every column.
 - You mark your own numbers. The server never marks for you or tells you that you missed one.
 - The first valid claim to arrive wins the prize. A claim that is not complete is refused, with no penalty.
@@ -238,6 +240,6 @@ General: `BAD_MESSAGE` `UNKNOWN_TYPE` `RATE_LIMITED` `SERVER_ERROR`
 
 UNO: `NOT_YOUR_TURN` `WRONG_PHASE` `CARD_NOT_IN_HAND` `CARD_NOT_PLAYABLE` `ONLY_DRAWN_CARD` `MUST_PLAY` `COLOR_REQUIRED` `CANNOT_CALL_UNO` `NOTHING_TO_CATCH` `NOT_PLAYING`
 
-Tambola: `NOT_ON_TICKET` `NOT_CALLED` `NOT_COMPLETE` `PRIZE_TAKEN` `NOT_PLAYING`
+Tambola: `NOT_HOST` `ALL_CALLED` `NOT_ON_TICKET` `NOT_CALLED` `NOT_COMPLETE` `PRIZE_TAKEN` `NOT_PLAYING`
 
 Teen Patti: `NOT_YOUR_TURN` `CANNOT_SEE` `NOT_ENOUGH_CHIPS` `CANNOT_SHOW` `CANNOT_SIDE_SHOW` `NOT_ASKED` `NOT_PLAYING`

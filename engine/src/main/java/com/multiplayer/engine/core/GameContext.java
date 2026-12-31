@@ -13,6 +13,9 @@ public interface GameContext {
     /** Starts the game's single timer, replacing any previous one. */
     void setTimer(Duration delay);
 
+    /** The player who runs the lobby right now. It moves on if they leave. */
+    String hostId();
+
     /** Ends the match. The lobby stays open so the host can start another. */
     void finish();
 }

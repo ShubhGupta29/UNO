@@ -27,7 +27,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {
         "uno.turn-time=5s", "uno.next-round-delay=20ms", "engine.reconnect-grace=1s",
         "engine.max-messages-per-second=500", "engine.computer-think-time=2ms",
-        "tambola.first-call-delay=20ms", "tambola.call-time=10ms", "tambola.last-claims-time=2s",
+        "tambola.last-claims-time=2s",
         "teenpatti.next-hand-delay=20ms"})
 @Timeout(60)
 class LiveMultiplayerTest {
@@ -336,7 +336,11 @@ class LiveMultiplayerTest {
                 JsonNode d = m.get("data");
                 switch (m.get("type").asText()) {
                     case "TicketDealt" -> d.get("ticket").forEach(row -> row.forEach(n -> mine.add(n.asInt())));
-                    case "NumberCalled" -> { if (mine.contains(d.get("number").asInt())) c.send("MarkNumber", "number", d.get("number").asInt()); }
+                    case "CallingStarted" -> { if (c == table.getFirst()) c.send("CallNumber"); }
+                    case "NumberCalled" -> {
+                        if (c == table.getFirst()) c.send("CallNumber");
+                        if (mine.contains(d.get("number").asInt())) c.send("MarkNumber", "number", d.get("number").asInt());
+                    }
                     case "Marked" -> d.get("claimable").forEach(p -> c.send("ClaimPrize", "prize", p.asText()));
                     default -> { }
                 }
@@ -354,7 +358,7 @@ class LiveMultiplayerTest {
             assertThat(c.all("NumberCalled")).isEqualTo(calls);
             assertThat(c.all("TicketDealt")).as("only your own ticket").hasSize(1);
             assertThat(c.all("PrizeWon")).extracting(p -> p.get("prize").asText()).doesNotHaveDuplicates().hasSize(6);
-            assertThat(c.all("Error")).allMatch(e -> Set.of("PRIZE_TAKEN", "GAME_NOT_STARTED").contains(e.get("code").asText()));
+            assertThat(c.all("Error")).allMatch(e -> Set.of("PRIZE_TAKEN", "GAME_NOT_STARTED", "ALL_CALLED").contains(e.get("code").asText()));
         }
         assertThat(table.stream().map(c -> c.all("TicketDealt").getFirst()).distinct()).hasSize(20);
     }
@@ -380,6 +384,9 @@ class LiveMultiplayerTest {
     @Test
     void onePersonPlaysTambolaWithNineteenComputers() {
         Client me = lobby("tambola", 1, Map.of()).getFirst();
+        me.reaction = m -> {
+            if (Set.of("CallingStarted", "NumberCalled").contains(m.get("type").asText())) me.send("CallNumber");
+        };
         me.send("StartGame", "seats", 20);
         JsonNode over = me.await("TambolaOver");
         assertThat(over.get("scores")).hasSize(20);

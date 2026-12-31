@@ -14,7 +14,7 @@ export function render(state, local, actions) {
   $('feed').replaceChildren(...state.feed.map(text => h('li', { textContent: text })));
   renderPlayers(state, actions);
   renderPanel(state, local, actions);
-  renderCaller(state.game, !$('panel').hidden);
+  renderCaller(state, actions, !$('panel').hidden);
   renderTicket(state, actions);
   renderPrizes(state, actions);
   renderChat(state, local, actions);
@@ -58,7 +58,26 @@ function renderPanel(state, local, actions) {
   }
 }
 
-function renderCaller(game, covered) {
+/** After each call the button rests a moment, so a double click cannot call two numbers. */
+const REST_MS = 1000;
+let restUntil = 0;
+
+function renderNext(state, actions) {
+  const { game } = state;
+  const next = $('next-number');
+  next.hidden = state.lobby.hostId !== state.me || game.called.length === 90;
+  next.textContent = game.called.length ? 'Call next number' : 'Call first number';
+  next.disabled = performance.now() < restUntil;
+  next.onclick = () => {
+    restUntil = performance.now() + REST_MS;
+    next.disabled = true;
+    setTimeout(() => { next.disabled = false; }, REST_MS);
+    actions.callNumber();
+  };
+}
+
+function renderCaller(state, actions, covered) {
+  const { game } = state;
   const caller = $('caller');
   caller.hidden = covered || !game?.prizes.length;
   if (caller.hidden) return;
@@ -68,9 +87,11 @@ function renderCaller(game, covered) {
     ball.dataset.number = latest;
     ball.replaceChildren(h('span', { className: `ball${latest ? '' : ' waiting'}`, textContent: latest ?? '' })); // a new element, so it pops in
   }
+  renderNext(state, actions);
   const clock = h('b', { className: 'clock' });
   clock.dataset.clock = '';
-  $('ball-label').replaceChildren(!latest ? 'First number in ' : game.lastClaims ? 'Claims close in ' : 'Next in ', clock);
+  $('ball-label').replaceChildren(...game.lastClaims ? ['Claims close in ', clock]
+    : state.lobby.hostId === state.me ? [] : [`${playerName(state, state.lobby.hostId)} calls the numbers`]);
   $('recent').replaceChildren(...game.called.slice(-6, -1).reverse().map(n => h('li', { textContent: n })));
   $('recent').setAttribute('aria-label', 'Previous numbers');
 

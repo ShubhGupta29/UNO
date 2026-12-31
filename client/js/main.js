@@ -60,6 +60,7 @@ function update() {
   queueMicrotask(() => {
     queued = false;
     document.body.dataset.game = state.lobby?.gameId ?? '';
+    if (state.lobby) $('table-code').replaceChildren('Table code ', h('strong', { textContent: state.lobby.lobbyCode }));
     gameOf(state.lobby).render(state, local, actions);
     motions.splice(0).forEach(run => run());
   });
@@ -137,6 +138,7 @@ const actions = {
   },
   /** Any Teen Patti move; the buttons know which. */
   teenPatti(type, data = {}) { move(type, data); },
+  callNumber() { net.send('CallNumber'); },
   claim(prize) { net.send('ClaimPrize', { prize }); },
   /** seats is the table size to fill with computers; leave it out to play with people only. */
   start(seats) { net.send('StartGame', { seats }); },
@@ -174,7 +176,7 @@ const HOME = {
   },
   tambola: {
     pictures: () => [7, 22, 90, 45, 11].map(n => h('span', { className: 'ball', textContent: n })),
-    options: () => ({ callSeconds: Number($('call-seconds').value) }),
+    options: () => ({}),
   },
   teenpatti: {
     pictures: () => [[12, 'HEARTS'], [13, 'SPADES'], [14, 'DIAMONDS'], [14, 'CLUBS'], [14, 'HEARTS']]
@@ -202,6 +204,8 @@ $('home-form').addEventListener('submit', e => {
     : net.send('CreateLobby', { gameId: chosenGame(), playerName, options: HOME[chosenGame()].options() });
   if (!sent) toast('Not connected yet. Try again in a moment');
 });
+
+$('table-code').addEventListener('click', actions.copyInvite);
 
 $('leave').addEventListener('click', () => {
   const playing = state.lobby.status === 'PLAYING';

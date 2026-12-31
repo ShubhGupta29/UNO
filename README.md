@@ -70,6 +70,7 @@ node --test client/test/state.test.mjs client/test/tambola.test.mjs client/test/
 
 ## Version history
 
+- **0.6.0**: The host calls Tambola numbers with a button; the table code is always in the header.
 - **0.5.0**: Teen Patti table screen.
 - **0.4.0**: Teen Patti in the engine.
 - **0.3.0**: Choose the table size and fill empty seats with computers, so you can play alone.

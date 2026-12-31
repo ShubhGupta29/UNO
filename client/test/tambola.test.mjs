@@ -13,20 +13,22 @@ function playing() {
   const s = newState();
   apply(s, 'LobbyJoined', { playerId: 'b', lobby: lobby('WAITING'), chatHistory: [] });
   apply(s, 'LobbyUpdated', { event: 'GAME_STARTED', playerId: 'a', lobby: lobby() });
-  apply(s, 'CallingStarted', { prizes, firstCallMs: 6000 }, 1000);
+  apply(s, 'CallingStarted', { prizes });
   return s;
 }
 
 test('calls, marks and prizes build up', () => {
   const s = playing();
-  assert.equal(s.game.deadline, 7000);
-  apply(s, 'NumberCalled', { number: 42, count: 1, nextCallMs: 5000 }, 7000);
+  assert.equal(s.game.deadline, null, 'numbers wait for the host');
+  apply(s, 'NumberCalled', { number: 42, count: 1 });
   apply(s, 'Marked', { marked: [42], claimable: ['TOP_LINE'] });
-  assert.deepEqual([s.game.called, s.game.marked, s.game.claimable, s.game.deadline], [[42], [42], ['TOP_LINE'], 12000]);
+  assert.deepEqual([s.game.called, s.game.marked, s.game.claimable], [[42], [42], ['TOP_LINE']]);
   apply(s, 'PrizeWon', { prize: 'TOP_LINE', playerId: 'a', points: 15, scores: { a: 15, b: 0 } });
   assert.deepEqual(s.game.claimable, [], 'someone else took it');
   assert.equal(s.game.prizes[0].winnerId, 'a');
   assert.equal(s.feed.at(-1), 'A won Top Line');
+  apply(s, 'LastClaims', { closesMs: 20000 }, 1000);
+  assert.deepEqual([s.game.lastClaims, s.game.deadline], [true, 21000]);
 });
 
 test('a snapshot restores ticket and marks after a refresh', () => {

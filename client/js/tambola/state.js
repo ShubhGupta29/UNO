@@ -26,7 +26,7 @@ export function apply(state, type, data, now = Date.now()) {
       break;
 
     case 'CallingStarted':
-      state.game = { ...newGame(), prizes: data.prizes, deadline: now + data.firstCallMs };
+      state.game = { ...newGame(), prizes: data.prizes };
       state.feed = [];
       say('Tickets are out. Eyes down');
       break;
@@ -37,7 +37,6 @@ export function apply(state, type, data, now = Date.now()) {
 
     case 'NumberCalled':
       game.called = [...game.called, data.number];
-      game.deadline = now + data.nextCallMs;
       break;
 
     case 'Marked':

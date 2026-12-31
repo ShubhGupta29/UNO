@@ -16,21 +16,22 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class TambolaGameTest {
-    private static final TambolaSettings SETTINGS =
-            new TambolaSettings(Duration.ofSeconds(6), Duration.ofSeconds(5), Duration.ofSeconds(20));
+    private static final TambolaSettings SETTINGS = new TambolaSettings(Duration.ofSeconds(20));
 
     private final List<Record> all = new ArrayList<>();
     private final List<Record> toA = new ArrayList<>();
     private Duration timer;
+    private String host = "A";
     private boolean finished;
     private TambolaGame game;
 
     @BeforeEach
     void setUp() {
-        game = new TambolaGame(List.of("A", "B", "C"), Duration.ofSeconds(5), SETTINGS, new Random(7), new GameContext() {
+        game = new TambolaGame(List.of("A", "B", "C"), SETTINGS, new Random(7), new GameContext() {
             @Override public void broadcast(Record message) { all.add(message); }
             @Override public void send(String playerId, Record message) { if (playerId.equals("A")) toA.add(message); }
             @Override public void setTimer(Duration delay) { timer = delay; }
+            @Override public String hostId() { return host; }
             @Override public void finish() { finished = true; }
         });
         game.start();
@@ -46,10 +47,14 @@ class TambolaGameTest {
             if (!game.order.subList(0, game.called).contains(n)) {
                 game.order.remove((Integer) n);
                 game.order.add(game.called, n);
-                game.onTimer();
+                call();
             }
             game.onAction(id, new MarkNumber(n));
         }
+    }
+
+    private void call() {
+        game.onAction(host, new CallNumber());
     }
 
     private void claim(String id, Prize prize) {
@@ -83,8 +88,11 @@ class TambolaGameTest {
 
     @Test
     void every90NumbersAreCalledOnceThenLastClaimsClose() {
-        assertThat(timer).isEqualTo(SETTINGS.firstCallDelay());
-        for (int i = 0; i < 90; i++) game.onTimer();
+        for (int i = 0; i < 90; i++) {
+            assertThat(timer).as("nothing is called without the host").isNull();
+            call();
+        }
+        assertRefused("ALL_CALLED", this::call);
         assertThat(all.stream().filter(NumberCalled.class::isInstance).map(m -> ((NumberCalled) m).number()).distinct()).hasSize(90);
         assertThat(last(all, LastClaims.class)).isNotNull();
         assertThat(timer).isEqualTo(SETTINGS.lastClaimsTime());
@@ -92,6 +100,16 @@ class TambolaGameTest {
         game.onTimer();
         assertThat(finished).isTrue();
         assertThat(last(all, TambolaOver.class).winnerIds()).as("nobody claimed").isEmpty();
+    }
+
+    @Test
+    void onlyTheHostCallsNumbersAndTheJobMovesWithTheHost() {
+        assertRefused("NOT_HOST", () -> game.onAction("B", new CallNumber()));
+        assertThat(game.called).isZero();
+        host = "B";
+        call();
+        assertThat(game.called).isEqualTo(1);
+        assertRefused("NOT_HOST", () -> game.onAction("A", new CallNumber()));
     }
 
     @Test
@@ -113,7 +131,7 @@ class TambolaGameTest {
         callAndMark("A", top.subList(0, 4));
         game.order.remove(top.get(4));
         game.order.add(game.called, top.get(4));
-        game.onTimer();
+        call();
         assertRefused("NOT_COMPLETE", () -> claim("A", Prize.TOP_LINE));
         callAndMark("A", top);
         assertThat(last(toA, Marked.class).claimable()).contains(Prize.TOP_LINE, Prize.EARLY_FIVE);

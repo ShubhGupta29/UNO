@@ -123,8 +123,7 @@ export function startRow(state, local, actions, label) {
 
 /** The waiting room, the same for every game. */
 export const lobbyPanel = (state, local, actions) => [
-  h('p', { textContent: 'Table code' }),
-  h('div', { className: 'code', textContent: state.lobby.lobbyCode }),
+  h('h2', { textContent: 'Waiting to start' }),
   h('div', { className: 'row' }, button('Copy invite link', actions.copyInvite, 'quiet small'),
     h('span', { textContent: `${seating(state.lobby).people} of ${state.lobby.maxPlayers} seated` })),
   startRow(state, local, actions, 'Start game')];

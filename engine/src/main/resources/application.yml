@@ -30,9 +30,6 @@ uno:
   next-round-delay: 8s
 
 tambola:
-  # Time to look at your ticket before the first number.
-  first-call-delay: 6s
-  call-time: 5s
   # After the 90th number, how long prizes can still be claimed.
   last-claims-time: 20s
 

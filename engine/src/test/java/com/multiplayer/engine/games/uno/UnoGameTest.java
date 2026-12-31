@@ -30,6 +30,7 @@ class UnoGameTest {
         @Override public void broadcast(Record message) { sent.add(message); }
         @Override public void send(String playerId, Record message) { }
         @Override public void setTimer(Duration delay) { }
+        @Override public String hostId() { return "A"; }
         @Override public void finish() { finished = true; }
 
         <T> T last(Class<T> type) {

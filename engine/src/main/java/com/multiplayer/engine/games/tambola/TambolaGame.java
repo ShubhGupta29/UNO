@@ -5,7 +5,6 @@ import com.multiplayer.engine.core.GameContext;
 import com.multiplayer.engine.core.GameException;
 import com.multiplayer.engine.games.tambola.TambolaMessages.*;
 
-import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -19,7 +18,7 @@ import java.util.Set;
 import java.util.stream.IntStream;
 
 /**
- * Numbers are called on a timer; players mark their own tickets and race to claim.
+ * The host calls each number when the table is ready; players mark their own tickets and race to claim.
  * Runs on the lobby's thread, so of two claims for one prize the first to arrive wins.
  */
 final class TambolaGame implements Game {
@@ -37,7 +36,6 @@ final class TambolaGame implements Game {
 
     private final GameContext context;
     private final TambolaSettings settings;
-    private final Duration callTime;
 
     // Package-private so tests can set up exact situations.
     final Map<String, Seat> seats = new LinkedHashMap<>();
@@ -46,8 +44,7 @@ final class TambolaGame implements Game {
 
     private final Map<Prize, String> winners = new EnumMap<>(Prize.class);
 
-    TambolaGame(List<String> playerIds, Duration callTime, TambolaSettings settings, Random random, GameContext context) {
-        this.callTime = callTime;
+    TambolaGame(List<String> playerIds, TambolaSettings settings, Random random, GameContext context) {
         this.settings = settings;
         this.context = context;
         for (String id : playerIds) seats.put(id, new Seat(Ticket.random(random)));
@@ -57,23 +54,25 @@ final class TambolaGame implements Game {
 
     @Override
     public void start() {
-        context.broadcast(new CallingStarted(prizes(), settings.firstCallDelay().toMillis()));
+        context.broadcast(new CallingStarted(prizes()));
         seats.forEach((id, seat) -> context.send(id, new TicketDealt(seat.ticket.rows())));
-        context.setTimer(settings.firstCallDelay());
     }
 
+    /** The only timer is the one for last claims. */
     @Override
     public void onTimer() {
-        if (called == NUMBERS) {
-            finish(); // time for last claims is up
-            return;
-        }
+        finish();
+    }
+
+    private void callNumber(String playerId) {
+        if (!playerId.equals(context.hostId())) throw new GameException("NOT_HOST", "Only the host calls the numbers");
+        if (called == NUMBERS) throw new GameException("ALL_CALLED", "All " + NUMBERS + " numbers are out");
         int number = order.get(called++);
-        boolean last = called == NUMBERS;
-        Duration next = last ? settings.lastClaimsTime() : callTime;
-        context.broadcast(new NumberCalled(number, called, next.toMillis()));
-        if (last) context.broadcast(new LastClaims(next.toMillis()));
-        context.setTimer(next);
+        context.broadcast(new NumberCalled(number, called));
+        if (called == NUMBERS) {
+            context.broadcast(new LastClaims(settings.lastClaimsTime().toMillis()));
+            context.setTimer(settings.lastClaimsTime());
+        }
     }
 
     @Override
@@ -81,6 +80,7 @@ final class TambolaGame implements Game {
         Seat seat = seats.get(playerId);
         if (seat == null) throw new GameException("NOT_PLAYING", "You are not in this match");
         switch (action) {
+            case CallNumber ignored -> callNumber(playerId);
             case MarkNumber a -> mark(playerId, seat, a.number());
             case ClaimPrize a -> claim(playerId, seat, a.prize());
             default -> throw new GameException("UNKNOWN_TYPE", "Tambola does not know that message");

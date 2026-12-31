@@ -370,6 +370,11 @@ public final class Lobby {
         }
 
         @Override
+        public String hostId() {
+            return hostId;
+        }
+
+        @Override
         public void finish() {
             cancelGameTimer();
             game = null;

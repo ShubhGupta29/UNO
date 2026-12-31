@@ -9,19 +9,21 @@ public final class TambolaMessages {
     }
 
     // ---- client -> server ----
+    /** Rolls out the next number. Only the host may. */
+    public record CallNumber() {}
     /** Crosses a called number off your ticket. */
     public record MarkNumber(Integer number) {}
     public record ClaimPrize(Prize prize) {}
 
-    static final List<Class<? extends Record>> ACTIONS = List.of(MarkNumber.class, ClaimPrize.class);
+    static final List<Class<? extends Record>> ACTIONS = List.of(CallNumber.class, MarkNumber.class, ClaimPrize.class);
 
     // ---- server -> client ----
     public record PrizeInfo(Prize prize, int points, String winnerId) {}
 
-    public record CallingStarted(List<PrizeInfo> prizes, long firstCallMs) {}
+    public record CallingStarted(List<PrizeInfo> prizes) {}
     /** Private: three rows of nine cells, 0 for a blank. */
     public record TicketDealt(List<List<Integer>> ticket) {}
-    public record NumberCalled(int number, int count, long nextCallMs) {}
+    public record NumberCalled(int number, int count) {}
     /** Private: every number you have crossed off, and the open prizes that now lets you claim. */
     public record Marked(List<Integer> marked, List<Prize> claimable) {}
     public record PrizeWon(Prize prize, String playerId, int points, Map<String, Integer> scores) {}

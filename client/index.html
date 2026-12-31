@@ -34,13 +34,7 @@
           <option value="500" selected>500 points</option>
         </select>
       </label>
-      <label class="for-tambola" hidden>Call a number every
-        <select id="call-seconds">
-          <option value="3">3 seconds</option>
-          <option value="5" selected>5 seconds</option>
-          <option value="8">8 seconds</option>
-        </select>
-      </label>
+      <p class="for-tambola muted" hidden>Whoever opens the table calls the numbers.</p>
       <label class="for-teenpatti" hidden>Play for
         <select id="hands">
           <option value="5">5 hands</option>
@@ -60,6 +54,7 @@
       <ul id="players" class="players" aria-label="Other players"></ul>
       <p id="direction" class="direction"></p>
     </div>
+    <button id="table-code" class="table-code" title="Copy invite link"></button>
     <button id="sound" class="quiet small" aria-pressed="true"></button>
     <button id="leave" class="quiet small">Leave</button>
     <button id="chat-toggle" class="quiet small chat-toggle">Chat <span id="chat-badge" class="badge" hidden></span></button>
@@ -74,6 +69,7 @@
       <div class="caller-now">
         <div id="ball" aria-live="assertive"></div>
         <span id="ball-label"></span>
+        <button type="button" id="next-number" hidden></button>
         <ol id="recent" class="recent"></ol>
       </div>
       <div><div id="board" class="board" aria-hidden="true"></div><p id="board-label" class="board-label"></p></div>

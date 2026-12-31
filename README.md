@@ -10,11 +10,29 @@ Multiplayer UNO (3 to 7 players), Tambola (2 to 20) and Teen Patti (2 to 6, play
 
 ## Run
 
-From `engine/`:
+### With Docker
+
+Needs only Docker, not Java. From the project folder:
+
+```powershell
+docker build -t game-night .
+```
+
+```powershell
+docker run --rm -p 8080:8080 game-night
+```
+
+Open <http://localhost:8080>. Ctrl + C stops it. After changing code, build again. If port 8080 is taken, use `-p 8081:8080` and open port 8081.
+
+### With Java 21
+
+Best while developing, because client edits show on refresh. From `engine/`:
 
 ```powershell
 .\mvnw.cmd spring-boot:run
 ```
+
+### Play
 
 Open <http://localhost:8080>, enter a name and open a table. Friends on the same network can use `http://<your IP>:8080` and the table code. Each browser tab is its own player.
 
@@ -26,7 +44,7 @@ To test UNO or Tambola with two extra players over real connections:
 node tools/bots.mjs <TABLE CODE> 2
 ```
 
-Edits in `client/` show on refresh. Settings are in `engine/src/main/resources/application.yml`; set `PORT` and `ALLOWED_ORIGINS` through the environment.
+Settings are in `engine/src/main/resources/application.yml`; set `PORT` and `ALLOWED_ORIGINS` through the environment (`docker run -e NAME=value`).
 
 ## Cards
 

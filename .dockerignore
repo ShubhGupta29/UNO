@@ -1,0 +1,6 @@
+# Only what the Dockerfile copies.
+*
+!engine/pom.xml
+!engine/src/main
+!client
+client/test

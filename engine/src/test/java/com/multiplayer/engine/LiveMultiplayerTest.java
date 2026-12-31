@@ -26,7 +26,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 /** Real server, real sockets. */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {
         "uno.turn-time=5s", "uno.next-round-delay=20ms", "engine.reconnect-grace=1s",
-        "engine.max-messages-per-second=500",
+        "engine.max-messages-per-second=500", "engine.computer-think-time=2ms",
         "tambola.first-call-delay=20ms", "tambola.call-time=10ms", "tambola.last-claims-time=2s"})
 @Timeout(60)
 class LiveMultiplayerTest {
@@ -67,6 +67,7 @@ class LiveMultiplayerTest {
                             context.finish();
                         }
                         @Override public void onPlayerRemoved(String id) { }
+                        @Override public Record computerMove(String id) { return null; }
                         @Override public Record stateFor(String id) { return new CallerState(List.copyOf(called)); }
                     };
                 }
@@ -355,6 +356,53 @@ class LiveMultiplayerTest {
             assertThat(c.all("Error")).allMatch(e -> Set.of("PRIZE_TAKEN", "GAME_NOT_STARTED").contains(e.get("code").asText()));
         }
         assertThat(table.stream().map(c -> c.all("TicketDealt").getFirst()).distinct()).hasSize(20);
+    }
+
+    @Test
+    void onePersonPlaysAFullUnoTableOfComputers() {
+        Client me = lobby("uno", 1, Map.of("targetScore", 200)).getFirst().autoplay();
+        me.send("StartGame", "seats", 2);
+        me.await("Error", d -> d.get("code").asText().equals("BAD_OPTIONS"));
+        me.send("StartGame", "seats", 8);
+        me.await("Error", d -> d.get("message").asText().contains("3 to 7"));
+        me.send("StartGame", "seats", 7);
+        JsonNode started = me.await("LobbyUpdated", d -> d.get("event").asText().equals("GAME_STARTED"));
+        JsonNode players = started.get("lobby").get("players");
+        assertThat(players).hasSize(7).filteredOn(p -> p.get("computer").asBoolean()).hasSize(6);
+        me.send("Chat", "text", "hi", "toPlayerId", players.get(1).get("playerId").asText());
+        me.await("Error", d -> d.get("code").asText().equals("UNKNOWN_PLAYER"));
+        assertThat(me.await("GameOver").get("scores")).hasSize(7);
+        assertThat(me.all("CardPlayed")).extracting(p -> p.get("playerId").asText()).as("everyone plays").contains(
+                players.findValuesAsText("playerId").toArray(String[]::new));
+    }
+
+    @Test
+    void onePersonPlaysTambolaWithNineteenComputers() {
+        Client me = lobby("tambola", 1, Map.of()).getFirst();
+        me.send("StartGame", "seats", 20);
+        JsonNode over = me.await("TambolaOver");
+        assertThat(over.get("scores")).hasSize(20);
+        assertThat(over.get("prizes")).allSatisfy(p -> assertThat(p.get("winnerId").isNull()).isFalse());
+    }
+
+    @Test
+    void computersMakeRoomForFriendsAndNeverBecomeHost() {
+        List<Client> table = lobby("uno", 2, Map.of("targetScore", 1));
+        Client host = table.getFirst().autoplay(), friend = table.get(1).autoplay();
+        host.send("StartGame", "seats", 7);
+        host.await("LobbyUpdated", d -> d.get("event").asText().equals("GAME_FINISHED"));
+
+        Client late = new Client("Asha"); // also a computer's name
+        late.send("JoinLobby", "lobbyCode", host.code, "playerName", "Asha");
+        assertThat(late.seated().await("LobbyJoined").get("lobby").get("players")).hasSize(7);
+        late.autoplay();
+        host.send("StartGame", "seats", 4);
+        JsonNode lobby = late.await("LobbyUpdated", d -> d.get("event").asText().equals("GAME_STARTED")).get("lobby");
+        assertThat(lobby.get("players")).hasSize(4).filteredOn(p -> p.get("computer").asBoolean()).hasSize(1);
+
+        host.send("LeaveLobby");
+        JsonNode left = friend.await("LobbyUpdated", d -> d.get("event").asText().equals("LEFT"));
+        assertThat(left.get("lobby").get("hostId").asText()).isEqualTo(friend.id);
     }
 
     @Test

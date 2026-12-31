@@ -14,7 +14,8 @@ public final class LobbyMessages {
     public record JoinLobby(String lobbyCode, String playerName) {}
     public record Reconnect(String sessionToken) {}
     public record LeaveLobby() {}
-    public record StartGame() {}
+    /** seats fills the table up to that many players with computers; null or absent plays with people only. */
+    public record StartGame(Integer seats) {}
     /** toPlayerId makes it private; null or absent sends it to the whole lobby. */
     public record Chat(String text, String toPlayerId) {}
     public record RequestState() {}
@@ -29,7 +30,7 @@ public final class LobbyMessages {
 
     public enum LobbyEvent { JOINED, LEFT, DISCONNECTED, RECONNECTED, GAME_STARTED, GAME_FINISHED }
 
-    public record PlayerInfo(String playerId, String name, boolean connected) {}
+    public record PlayerInfo(String playerId, String name, boolean connected, boolean computer) {}
 
     public record LobbyInfo(String lobbyCode, String gameId, LobbyStatus status, String hostId,
                             int minPlayers, int maxPlayers, List<PlayerInfo> players) {}

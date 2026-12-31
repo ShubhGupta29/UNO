@@ -8,7 +8,7 @@ The engine has two halves:
 To add a game, create a package under `games` with:
 
 1. **Messages**: one record per message. The record's name is the `type` on the wire.
-2. **A `Game`**: `start`, `onAction`, `onTimer`, `onPlayerRemoved`, `stateFor`.
+2. **A `Game`**: `start`, `onAction`, `onTimer`, `onPlayerRemoved`, `stateFor`, and `computerMove`, which says what a computer in a seat wants to do now (null for nothing). The lobby adds the thinking time.
 3. **A `GameDefinition`** marked `@Component`: id, player limits, accepted messages, and how to create a match.
 
 Nothing in `core` or `ws` changes. Clients then send `CreateLobby` with the new `gameId`.

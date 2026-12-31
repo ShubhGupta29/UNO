@@ -22,6 +22,8 @@ engine:
   max-lobbies: 500
   # Per connection; anything over is refused with RATE_LIMITED.
   max-messages-per-second: 20
+  # Computer players wait between this and twice this before each move.
+  computer-think-time: 900ms
 
 uno:
   turn-time: 20s

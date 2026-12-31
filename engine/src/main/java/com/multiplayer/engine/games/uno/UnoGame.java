@@ -351,6 +351,12 @@ final class UnoGame implements Game {
                 theirTurn ? playable(seat) : List.of(), theirTurn && canDraw(seat));
     }
 
+    @Override
+    public Record computerMove(String playerId) {
+        UnoState state = stateFor(playerId);
+        return playerId.equals(state.currentPlayerId()) ? UnoComputer.move(playerId, state, random) : null;
+    }
+
     // ---- turn mechanics ----
 
     private void advance() {

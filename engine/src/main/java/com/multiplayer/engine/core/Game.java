@@ -18,4 +18,10 @@ public interface Game {
 
     /** Everything this player is allowed to see, for a client that reconnects. */
     Record stateFor(String playerId);
+
+    /**
+     * What a computer player in this seat wants to do now, or null for nothing. Asked again after every change,
+     * so it must change no state itself. Decide from {@link #stateFor} so that computers cannot see hidden cards.
+     */
+    Record computerMove(String playerId);
 }

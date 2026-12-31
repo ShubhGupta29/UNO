@@ -50,4 +50,5 @@ node --test client/test/state.test.mjs client/test/tambola.test.mjs
 
 ## Version history
 
+- **0.2.0**: Computer players in the engine.
 - **0.1.0**: Generic multiplayer engine with UNO and Tambola, and a browser client.

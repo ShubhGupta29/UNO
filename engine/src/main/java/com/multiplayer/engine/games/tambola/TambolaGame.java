@@ -125,6 +125,16 @@ final class TambolaGame implements Game {
                 seat == null ? List.of() : claimable(seat));
     }
 
+    /** Claims first, then crosses off one called number at a time, as a person would. */
+    @Override
+    public Record computerMove(String playerId) {
+        TambolaState state = stateFor(playerId);
+        if (!state.claimable().isEmpty()) return new ClaimPrize(state.claimable().getFirst());
+        return state.ticket().stream().flatMap(List::stream)
+                .filter(n -> state.called().contains(n) && !state.marked().contains(n))
+                .findFirst().map(MarkNumber::new).orElse(null);
+    }
+
     private void finish() {
         int best = seats.values().stream().mapToInt(s -> s.score).max().orElse(0);
         List<String> top = best == 0 ? List.of()

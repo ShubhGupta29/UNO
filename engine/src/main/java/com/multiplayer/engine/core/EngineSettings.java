@@ -7,5 +7,5 @@ import java.util.List;
 
 @ConfigurationProperties("engine")
 public record EngineSettings(List<String> allowedOrigins, Duration reconnectGrace, Duration idleTimeout, int maxLobbies,
-                             int maxMessagesPerSecond) {
+                             int maxMessagesPerSecond, Duration computerThinkTime) {
 }

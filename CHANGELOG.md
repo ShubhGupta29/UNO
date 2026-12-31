@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.0] - 2026-12-31
+
+### Added
+- Computer players in the engine. `StartGame` takes `seats` and fills the table up to that many players, so one person can play alone.
+- `Game.computerMove`, which every game implements for its own computer players. They act only on what a person in that seat could see.
+- `computer` on each player in the lobby, and the `engine.computer-think-time` setting.
+
 ## [0.1.0] - 2026-12-31
 
 ### Added

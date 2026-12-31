@@ -38,7 +38,7 @@ Host                      Server                         Other players
 | `CreateLobby` | `gameId`, `playerName`, `options` | `gameId` is `"uno"` or `"tambola"`. You become host. |
 | `JoinLobby` | `lobbyCode`, `playerName` | Only before the game starts. Names are unique per lobby, 20 characters at most. |
 | `Reconnect` | `sessionToken` | Takes your seat back after a drop. |
-| `StartGame` | | Host only. UNO needs 3 to 7 players, Tambola 2 to 20. |
+| `StartGame` | `seats` (optional) | Host only. UNO needs 3 to 7 players, Tambola 2 to 20. With `seats`, computers fill the table up to that many players. Without it, only people play. |
 | `Chat` | `text`, `toPlayerId` | 1 to 300 characters. Leave `toPlayerId` out for the group, or set it for a private message. Works before, during and after a game. |
 | `RequestState` | | Asks for a full `State`. |
 | `LeaveLobby` | | Gives up your seat for good. |
@@ -56,7 +56,7 @@ Host                      Server                         Other players
 | `Pong` | You | `serverTime` |
 | `Error` | You | `code`, `message`, `request` (the type that was refused) |
 
-`lobby` is `{ lobbyCode, gameId, status: WAITING|PLAYING, hostId, minPlayers, maxPlayers, players: [{ playerId, name, connected }] }`.
+`lobby` is `{ lobbyCode, gameId, status: WAITING|PLAYING, hostId, minPlayers, maxPlayers, players: [{ playerId, name, connected, computer }] }`. Computers keep their seats between matches until the next `StartGame`, or until a person joining needs the seat. They never host or chat, and a lobby closes when its last person leaves.
 
 ## UNO messages
 

@@ -16,6 +16,7 @@ import java.util.UUID;
 import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.ScheduledThreadPoolExecutor;
+import java.util.concurrent.ThreadLocalRandom;
 import java.util.concurrent.TimeUnit;
 
 /**
@@ -27,16 +28,22 @@ public final class Lobby {
     private static final int CHAT_MAX_LENGTH = 300;
     private static final int CHAT_HISTORY = 50;
     private static final int NAME_MAX_LENGTH = 20;
+    private static final List<String> COMPUTER_NAMES = List.of("Asha", "Ravi", "Meera", "Kabir", "Zoya", "Dev", "Isha",
+            "Arjun", "Tara", "Rohan", "Naina", "Vikram", "Leela", "Aman", "Pooja", "Nikhil", "Sara", "Yash", "Diya", "Omar");
 
     private static final class Member {
         final String id = "p-" + UUID.randomUUID().toString().substring(0, 8);
         final String token = UUID.randomUUID().toString();
         final String name;
+        final boolean computer;
+        /** Null for a computer, and for a person who dropped out. */
         Connection connection;
         ScheduledFuture<?> removal;
+        boolean thinking; // computers only
 
-        Member(String name, Connection connection) {
+        Member(String name, boolean computer, Connection connection) {
             this.name = name;
+            this.computer = computer;
             this.connection = connection;
         }
     }
@@ -106,8 +113,10 @@ public final class Lobby {
     private void run(Connection sender, String request, Runnable task) {
         try {
             task.run();
+            wakeComputers();
         } catch (GameException e) {
             if (sender != null) sender.send(new LobbyMessages.Error(e.code(), e.getMessage(), request));
+            else log.warn("Lobby {}: {} refused with {}", code, request, e.code());
         } catch (Exception e) {
             log.error("Lobby {} failed handling {}", code, request, e);
             if (sender != null) {
@@ -126,11 +135,14 @@ public final class Lobby {
                 throw new GameException("BAD_NAME", "Name must be 1 to " + NAME_MAX_LENGTH + " characters");
             }
             if (game != null) throw new GameException("GAME_IN_PROGRESS", "This game has already started");
-            if (members.size() >= definition.maxPlayers()) throw new GameException("LOBBY_FULL", "This lobby is full");
-            if (members.values().stream().anyMatch(m -> m.name.equalsIgnoreCase(name))) {
+            if (people().size() >= definition.maxPlayers()) throw new GameException("LOBBY_FULL", "This lobby is full");
+            if (people().stream().anyMatch(m -> m.name.equalsIgnoreCase(name))) {
                 throw new GameException("NAME_TAKEN", "Someone here already uses that name");
             }
-            Member member = new Member(name, connection);
+            // Computers left over from the last match give way to people.
+            members.values().removeIf(m -> m.computer && m.name.equalsIgnoreCase(name));
+            if (members.size() >= definition.maxPlayers()) removeComputer();
+            Member member = new Member(name, false, connection);
             members.put(member.id, member);
             manager.registerToken(member.token, this);
             if (hostId == null) hostId = member.id;
@@ -138,13 +150,13 @@ public final class Lobby {
             announce(LobbyEvent.JOINED, member);
         } catch (GameException e) {
             connection.unseat();
-            if (members.isEmpty()) close();
+            if (people().isEmpty()) close();
             throw e;
         }
     }
 
     private void doReconnect(Connection connection, String token) {
-        Member member = members.values().stream().filter(m -> m.token.equals(token)).findFirst().orElse(null);
+        Member member = people().stream().filter(m -> m.token.equals(token)).findFirst().orElse(null);
         if (member == null) {
             connection.unseat();
             throw new GameException("SESSION_EXPIRED", "That seat is no longer available");
@@ -174,7 +186,7 @@ public final class Lobby {
                 connection.send(new LobbyLeft(code));
                 remove(member);
             }
-            case StartGame ignored -> startGame(member);
+            case StartGame s -> startGame(member, s.seats());
             case Chat c -> chat(member, c.text(), c.toPlayerId());
             case RequestState ignored -> sendState(member);
             default -> {
@@ -184,17 +196,60 @@ public final class Lobby {
         }
     }
 
-    private void startGame(Member member) {
+    private void startGame(Member member, Integer seats) {
         if (!member.id.equals(hostId)) throw new GameException("NOT_HOST", "Only the host can start the game");
         if (game != null) throw new GameException("GAME_IN_PROGRESS", "The game has already started");
+        if (seats != null && (seats < definition.minPlayers() || seats > definition.maxPlayers())) {
+            throw new GameException("BAD_OPTIONS",
+                    "seats must be " + definition.minPlayers() + " to " + definition.maxPlayers());
+        }
+        int computers = seats == null ? 0 : Math.max(0, seats - people().size());
         // Players who are mid-reconnect keep their seat, but do not count towards the minimum.
-        long connected = members.values().stream().filter(m -> m.connection != null).count();
-        if (connected < definition.minPlayers()) {
+        long connected = people().stream().filter(m -> m.connection != null).count();
+        if (connected + computers < definition.minPlayers()) {
             throw new GameException("NOT_ENOUGH_PLAYERS", "Needs at least " + definition.minPlayers() + " players");
         }
+        seatComputers(computers);
         game = definition.create(List.copyOf(members.keySet()), options, new LobbyGameContext());
         announce(LobbyEvent.GAME_STARTED, member);
         game.start();
+    }
+
+    private List<Member> people() {
+        return members.values().stream().filter(m -> !m.computer).toList();
+    }
+
+    /** Adds or removes computers until there are exactly this many; the rest keep their seats between matches. */
+    private void seatComputers(int wanted) {
+        int seated = members.size() - people().size();
+        for (; seated > wanted; seated--) removeComputer();
+        for (int i = 0; seated < wanted; i++) {
+            int lap = i / COMPUTER_NAMES.size();
+            String name = COMPUTER_NAMES.get(i % COMPUTER_NAMES.size()) + (lap == 0 ? "" : " " + (lap + 1));
+            if (members.values().stream().anyMatch(m -> m.name.equalsIgnoreCase(name))) continue;
+            Member computer = new Member(name, true, null);
+            members.put(computer.id, computer);
+            seated++;
+        }
+    }
+
+    private void removeComputer() {
+        members.values().stream().filter(m -> m.computer).reduce((a, b) -> b).ifPresent(m -> members.remove(m.id));
+    }
+
+    /** Gives every computer that has something to do a moment to think, then lets it act on what is true by then. */
+    private void wakeComputers() {
+        if (game == null) return;
+        for (Member m : members.values()) {
+            if (!m.computer || m.thinking || game.computerMove(m.id) == null) continue;
+            m.thinking = true;
+            long think = settings.computerThinkTime().toMillis();
+            schedule(Duration.ofMillis(think + ThreadLocalRandom.current().nextLong(think + 1)), () -> {
+                m.thinking = false;
+                Record move = game == null || !members.containsKey(m.id) ? null : game.computerMove(m.id);
+                if (move != null) game.onAction(m.id, move);
+            });
+        }
     }
 
     private void chat(Member member, String rawText, String toPlayerId) {
@@ -205,6 +260,9 @@ public final class Lobby {
         Member recipient = toPlayerId == null ? null : members.get(toPlayerId);
         if (toPlayerId != null && (recipient == null || recipient == member)) {
             throw new GameException("UNKNOWN_PLAYER", "That player is not here");
+        }
+        if (recipient != null && recipient.computer) {
+            throw new GameException("UNKNOWN_PLAYER", "Computer players do not chat");
         }
         ChatMessage message = new ChatMessage(member.id, member.name, text, System.currentTimeMillis(), toPlayerId);
         chat.addLast(message);
@@ -234,13 +292,13 @@ public final class Lobby {
         if (members.remove(member.id) == null) return;
         if (member.removal != null) member.removal.cancel(false);
         manager.forgetToken(member.token);
-        if (members.isEmpty()) {
+        if (people().isEmpty()) {
             close();
             return;
         }
         if (member.id.equals(hostId)) {
-            hostId = members.values().stream().filter(m -> m.connection != null).findFirst()
-                    .orElseGet(() -> members.values().iterator().next()).id;
+            hostId = people().stream().filter(m -> m.connection != null).findFirst()
+                    .orElseGet(() -> people().getFirst()).id;
         }
         announce(LobbyEvent.LEFT, member);
         if (game != null) game.onPlayerRemoved(member.id);
@@ -248,6 +306,7 @@ public final class Lobby {
 
     private void close() {
         closed = true;
+        game = null; // computers still thinking then do nothing
         cancelGameTimer();
         manager.remove(code);
         thread.shutdown();
@@ -284,7 +343,7 @@ public final class Lobby {
 
     private LobbyInfo info() {
         List<PlayerInfo> players = new ArrayList<>();
-        for (Member m : members.values()) players.add(new PlayerInfo(m.id, m.name, m.connection != null));
+        for (Member m : members.values()) players.add(new PlayerInfo(m.id, m.name, m.computer || m.connection != null, m.computer));
         return new LobbyInfo(code, definition.id(), game == null ? LobbyStatus.WAITING : LobbyStatus.PLAYING,
                 hostId, definition.minPlayers(), definition.maxPlayers(), players);
     }

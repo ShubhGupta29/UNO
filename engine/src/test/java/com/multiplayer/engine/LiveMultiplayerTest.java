@@ -27,7 +27,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {
         "uno.turn-time=5s", "uno.next-round-delay=20ms", "engine.reconnect-grace=1s",
         "engine.max-messages-per-second=500", "engine.computer-think-time=2ms",
-        "tambola.first-call-delay=20ms", "tambola.call-time=10ms", "tambola.last-claims-time=2s"})
+        "tambola.first-call-delay=20ms", "tambola.call-time=10ms", "tambola.last-claims-time=2s",
+        "teenpatti.next-hand-delay=20ms"})
 @Timeout(60)
 class LiveMultiplayerTest {
     private static final ObjectMapper JSON = new ObjectMapper();
@@ -383,6 +384,27 @@ class LiveMultiplayerTest {
         JsonNode over = me.await("TambolaOver");
         assertThat(over.get("scores")).hasSize(20);
         assertThat(over.get("prizes")).allSatisfy(p -> assertThat(p.get("winnerId").isNull()).isFalse());
+    }
+
+    @Test
+    void onePersonPlaysTeenPattiWithFiveComputers() {
+        Client me = lobby("teenpatti", 1, Map.of("hands", 5)).getFirst();
+        me.reaction = m -> {
+            if (!m.get("type").asText().equals("Table")) return;
+            JsonNode table = m.get("data").get("table");
+            for (JsonNode p : table.get("players")) {
+                boolean mayShow = p.get("playerId").asText().equals(me.id) || table.get("phase").asText().equals("HAND_OVER");
+                assertThat(mayShow || p.get("cards").isNull()).as("nobody else's cards during a hand").isTrue();
+            }
+            if (!table.get("options").isNull()) me.send("Bet", "raise", false);
+        };
+        me.send("StartGame", "seats", 6);
+        JsonNode over = me.await("TeenPattiOver");
+        int total = 0;
+        for (JsonNode chips : over.get("chips")) total += chips.asInt();
+        assertThat(total).isEqualTo(6 * 1000);
+        assertThat(me.all("HandOver")).hasSizeBetween(1, 5);
+        assertThat(me.all("Error")).isEmpty();
     }
 
     @Test

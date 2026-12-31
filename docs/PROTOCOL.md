@@ -35,10 +35,10 @@ Host                      Server                         Other players
 
 | Type | Data | Notes |
 |---|---|---|
-| `CreateLobby` | `gameId`, `playerName`, `options` | `gameId` is `"uno"` or `"tambola"`. You become host. |
+| `CreateLobby` | `gameId`, `playerName`, `options` | `gameId` is `"uno"`, `"tambola"` or `"teenpatti"`. You become host. |
 | `JoinLobby` | `lobbyCode`, `playerName` | Only before the game starts. Names are unique per lobby, 20 characters at most. |
 | `Reconnect` | `sessionToken` | Takes your seat back after a drop. |
-| `StartGame` | `seats` (optional) | Host only. UNO needs 3 to 7 players, Tambola 2 to 20. With `seats`, computers fill the table up to that many players. Without it, only people play. |
+| `StartGame` | `seats` (optional) | Host only. UNO needs 3 to 7 players, Tambola 2 to 20, Teen Patti 2 to 6. With `seats`, computers fill the table up to that many players. Without it, only people play. |
 | `Chat` | `text`, `toPlayerId` | 1 to 300 characters. Leave `toPlayerId` out for the group, or set it for a private message. Works before, during and after a game. |
 | `RequestState` | | Asks for a full `State`. |
 | `LeaveLobby` | | Gives up your seat for good. |
@@ -163,6 +163,66 @@ Prizes: `EARLY_FIVE` (10 points), `TOP_LINE`, `MIDDLE_LINE`, `BOTTOM_LINE`, `FOU
 - Full House ends the game. Otherwise it ends 20 s after the 90th number.
 - Most points wins. If only one player remains, the game ends.
 
+## Teen Patti messages
+
+`CreateLobby` options for Teen Patti: `{ "hands": 10 }` (1 to 50).
+
+A card is `{ "rank": 14, "suit": "SPADES" }`. Ranks run from 2 to 14 (11 Jack, 12 Queen, 13 King, 14 Ace). Suits: `SPADES` `HEARTS` `CLUBS` `DIAMONDS`.
+
+### Client to server
+
+| Type | Data | When |
+|---|---|---|
+| `SeeCards` | | You are still blind. Any time in a hand, not only on your turn. |
+| `Bet` | `raise` | Your turn. `raise: true` doubles the stake. |
+| `Pack` | | Your turn. |
+| `Show` | | Your turn, when `options.show` has a price. |
+| `AskSideShow` | | Your turn, when `options.sideShow` has a price. |
+| `AnswerSideShow` | `accept` | You are `sideShow.targetId`. |
+
+### Server to client
+
+The small messages say what just happened. `Table` follows each change with everything you may see, so a client can draw from `Table` alone.
+
+| Type | To | Data |
+|---|---|---|
+| `HandDealt` | All | `hand`, `dealerId`, `boot`, `playerIds` |
+| `CardsSeen` | All | `playerId`. Never which cards. |
+| `BetPlaced` | All | `playerId`, `amount`, `blind`, `raised`, `allIn` |
+| `PlayerPacked` | All | `playerId` |
+| `ShowCalled` | All | `playerId`, `amount` |
+| `SideShowAsked` | All | `playerId`, `targetId`, `amount` |
+| `SideShowAnswered` | All | `playerId`, `targetId`, `accepted`, `packedId` (`null` if refused) |
+| `HandOver` | All | `result` |
+| `TeenPattiOver` | All | `winnerIds` (several on a tie), `chips` |
+| `Table` | **You** | `timerMs`, `table` |
+
+`table`, and `State.game`: `hand`, `hands`, `phase` (`BETTING` `SIDE_SHOW` `HAND_OVER`), `dealerId`, `currentPlayerId`, `boot`, `stake`, `pot`, `potLimit`, `players`, `options`, `sideShow`, `result`.
+
+- `players`: `{ playerId, chips, bet, status, cards, handType }`. `status` is `BLIND` `SEEN` `PACKED` or `OUT`. `cards` and `handType` are `null` unless you may see them.
+- `options`, only on your turn: `{ bet, allIn, raise, show, sideShow, sideShowId }`. Each is a price; `null` means not allowed.
+- `sideShow`: `{ playerId, targetId }` while an answer is awaited.
+- `result`, once the hand is over: `{ winnerIds, pot, reason }`. `reason` is `ALL_PACKED` `SHOW` `ALL_IN` or `POT_LIMIT`.
+- `handType`, weakest first: `HIGH_CARD` `PAIR` `COLOR` `SEQUENCE` `PURE_SEQUENCE` `TRAIL`.
+
+### Teen Patti rules in force
+
+Chips are for play only. Everyone starts a match with 1000, and nothing is kept afterwards.
+
+- Everyone pays a boot of 10 and gets three cards face down. Play starts after the dealer.
+- **Winning hands**, best first: trail (three of a kind), pure sequence (a run in one suit), sequence, color (one suit), pair, high card. A-K-Q is the best run and A-2-3 the second best. Suits do not rank.
+- A blind player pays the stake. A player who has seen their cards pays double. A raise doubles both.
+- **Show:** with two players left, pay and compare. A seen player cannot call it while the other is still blind. The caller loses a tie.
+- **Side show:** with three or more left, a seen player may pay and ask the player before them, if also seen, to compare in private. The weaker hand packs, and the asker packs on a tie. It may be refused.
+
+Engine rules, for online play:
+
+- 25 s per turn, then you pack. 12 s to answer a side show, then it is refused.
+- **All in:** too few chips for the plain bet? You put in what you have and everyone left shows. The best hand takes the whole pot.
+- When the pot reaches 2000, everyone left shows. Equal hands share the pot.
+- A player who cannot pay the boot sits out. The match ends after the chosen number of hands, or when only one player can pay. Most chips wins.
+- What a leaver has bet stays in the pot.
+
 ## Client notes
 
 - Keep `sessionToken` in `sessionStorage` and send `Reconnect` when the socket drops.
@@ -179,3 +239,5 @@ General: `BAD_MESSAGE` `UNKNOWN_TYPE` `RATE_LIMITED` `SERVER_ERROR`
 UNO: `NOT_YOUR_TURN` `WRONG_PHASE` `CARD_NOT_IN_HAND` `CARD_NOT_PLAYABLE` `ONLY_DRAWN_CARD` `MUST_PLAY` `COLOR_REQUIRED` `CANNOT_CALL_UNO` `NOTHING_TO_CATCH` `NOT_PLAYING`
 
 Tambola: `NOT_ON_TICKET` `NOT_CALLED` `NOT_COMPLETE` `PRIZE_TAKEN` `NOT_PLAYING`
+
+Teen Patti: `NOT_YOUR_TURN` `CANNOT_SEE` `NOT_ENOUGH_CHIPS` `CANNOT_SHOW` `CANNOT_SIDE_SHOW` `NOT_ASKED` `NOT_PLAYING`

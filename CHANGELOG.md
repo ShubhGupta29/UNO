@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.4.0] - 2026-12-31
+
+### Added
+- Teen Patti in the engine for 2 to 6 players: blind and seen betting, raises, side shows, shows, and a match of 1 to 50 hands with play chips.
+- Computer players for Teen Patti.
+
 ## [0.3.0] - 2026-12-31
 
 ### Added

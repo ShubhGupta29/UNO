@@ -35,3 +35,10 @@ tambola:
   call-time: 5s
   # After the 90th number, how long prizes can still be claimed.
   last-claims-time: 20s
+
+teenpatti:
+  turn-time: 25s
+  # How long a player has to answer a side show; no answer means no.
+  side-show-time: 12s
+  # Time to look at the cards before the next hand.
+  next-hand-delay: 8s

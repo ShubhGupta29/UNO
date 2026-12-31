@@ -1,0 +1,35 @@
+server:
+  port: ${PORT:8080}
+
+spring:
+  web:
+    resources:
+      # The working copy first, so client edits show on refresh; the packaged copy inside the jar otherwise.
+      static-locations: file:../client/,classpath:/static/
+      cache:
+        cachecontrol:
+          no-cache: true
+
+engine:
+  # Comma-separated origin patterns allowed to open a WebSocket.
+  allowed-origins: ${ALLOWED_ORIGINS:http://localhost:*,http://127.0.0.1:*}
+  # How long a dropped player keeps their seat.
+  reconnect-grace: 60s
+  # A socket that sends nothing for this long is closed. Clients send Ping every 15s,
+  # but browsers slow background tabs to one timer a minute.
+  idle-timeout: 90s
+  # Each lobby owns one thread, so this caps threads too.
+  max-lobbies: 500
+  # Per connection; anything over is refused with RATE_LIMITED.
+  max-messages-per-second: 20
+
+uno:
+  turn-time: 20s
+  next-round-delay: 8s
+
+tambola:
+  # Time to look at your ticket before the first number.
+  first-call-delay: 6s
+  call-time: 5s
+  # After the 90th number, how long prizes can still be claimed.
+  last-claims-time: 20s

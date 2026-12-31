@@ -1,0 +1,17 @@
+# Changelog
+
+## [0.1.0] - 2026-12-31
+
+### Added
+- Generic multiplayer core: lobbies with join codes, one thread per lobby, chat, reconnects, timers, and a writer thread per socket.
+- `GameDefinition` and `Game` interfaces for plugging in further games.
+- UNO for 3 to 7 players with the official rules, including Wild Draw Four challenges and UNO catches.
+- Tambola for 2 to 20 players: self-marked tickets, six prizes, spoken number calls, and a choice of calling speed.
+- Message protocol and new-game guide.
+- Browser client in plain JavaScript: table, private hand, other players, reconnect, phone layout.
+- Card artwork built from one shared frame, colored in CSS.
+- Group and private chat.
+- Sounds for dealing, plays, draws, turns, UNO, catches, round results, chat and the last five seconds of a turn, with a mute button.
+- Card-by-card dealing, cards that fly from the deck, UNO callouts and a burst when you win a round.
+- House rule: a player may draw only without a matching colored card.
+- `tools/bots.mjs` for trying the game alone.

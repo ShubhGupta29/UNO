@@ -1,0 +1,6 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    { "name": "uno", "runtimeExecutable": "cmd", "runtimeArgs": ["/c", "cd engine && .\\mvnw.cmd -q spring-boot:run"], "port": 8080 }
+  ]
+}

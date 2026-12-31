@@ -1,0 +1,53 @@
+# Game night
+
+Multiplayer UNO (3 to 7 players) and Tambola (2 to 20), on a Java engine that can host other games too.
+
+- `engine/`: Java 21, Spring Boot, WebSockets
+- `client/`: plain HTML, CSS and JavaScript, no build step
+- `tools/bots.mjs`: simple players for trying the game alone
+- [docs/PROTOCOL.md](docs/PROTOCOL.md): every message, and how a game runs
+- [docs/ADDING-A-GAME.md](docs/ADDING-A-GAME.md): how to plug in 3 Patti and others
+
+## Run
+
+From `engine/`:
+
+```powershell
+.\mvnw.cmd spring-boot:run
+```
+
+Open <http://localhost:8080>, enter a name and open a table. Friends on the same network can use `http://<your IP>:8080` and the table code. Each browser tab is its own player.
+
+To fill either game's table with two bots:
+
+```powershell
+node tools/bots.mjs <TABLE CODE> 2
+```
+
+Edits in `client/` show on refresh. Settings are in `engine/src/main/resources/application.yml`; set `PORT` and `ALLOWED_ORIGINS` through the environment.
+
+## Cards
+
+All cards share one frame in `client/assets/cards.svg`. A card's color is a CSS class (`.c-RED` and so on in `client/css/style.css`) and its value picks a symbol, so a new color or value needs no new card image.
+
+## Sound and motion
+
+Tambola numbers are read aloud by the browser's own voice. All other sounds are synthesized in `client/js/sound.js`, so there are no audio files. They start after the first click, because browsers block audio before that. The "Sound on" button mutes them and is remembered. All motion is switched off for people whose system asks for reduced motion.
+
+## Test
+
+From `engine/`:
+
+```powershell
+.\mvnw.cmd test
+```
+
+From the project folder:
+
+```powershell
+node --test client/test/state.test.mjs client/test/tambola.test.mjs
+```
+
+## Version history
+
+- **0.1.0**: Generic multiplayer engine with UNO and Tambola, and a browser client.

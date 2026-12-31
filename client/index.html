@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Game night with friends</title>
+  <link rel="icon" href="assets/icon.svg">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/tambola.css">
+  <script type="module" src="js/main.js"></script>
+</head>
+<body data-screen="home">
+
+<main id="home" class="home">
+  <div class="home-cards" id="home-cards" aria-hidden="true"></div>
+  <form id="home-form" class="home-form" autocomplete="off">
+    <h1>Game night with friends</h1>
+    <label>Your name <input id="name" maxlength="20" required></label>
+    <div class="home-choice">
+      <label>Table code <input id="code" maxlength="5" placeholder="From a friend" autocapitalize="characters" spellcheck="false"></label>
+      <button id="join" type="submit" value="join">Join table</button>
+    </div>
+    <fieldset class="game-choice" id="game-choice" aria-label="Game for a new table">
+      <label><input type="radio" name="game" value="uno" checked>UNO</label>
+      <label><input type="radio" name="game" value="tambola">Tambola</label>
+    </fieldset>
+    <div class="home-choice">
+      <label class="for-uno">Play to
+        <select id="target">
+          <option value="1">One round</option>
+          <option value="200">200 points</option>
+          <option value="500" selected>500 points</option>
+        </select>
+      </label>
+      <label class="for-tambola" hidden>Call a number every
+        <select id="call-seconds">
+          <option value="3">3 seconds</option>
+          <option value="5" selected>5 seconds</option>
+          <option value="8">8 seconds</option>
+        </select>
+      </label>
+      <button id="create" type="submit" value="create" class="quiet">Open a new table</button>
+    </div>
+  </form>
+</main>
+
+<div id="room" class="room">
+  <header class="top">
+    <div class="others">
+      <ul id="players" class="players" aria-label="Other players"></ul>
+      <p id="direction" class="direction"></p>
+    </div>
+    <button id="sound" class="quiet small" aria-pressed="true"></button>
+    <button id="leave" class="quiet small">Leave</button>
+    <button id="chat-toggle" class="quiet small chat-toggle">Chat <span id="chat-badge" class="badge" hidden></span></button>
+  </header>
+
+  <section id="table" class="table" aria-label="Table">
+    <div id="mat" class="mat">
+      <div class="pile"><div id="discard" class="slot"></div><span id="color-name" class="pile-label"></span></div>
+      <div class="pile"><button id="deck" class="slot deck" aria-label="Draw a card"></button><span id="deck-label" class="pile-label"></span></div>
+    </div>
+    <div id="caller" class="caller" hidden>
+      <div class="caller-now">
+        <div id="ball" aria-live="assertive"></div>
+        <span id="ball-label"></span>
+        <ol id="recent" class="recent"></ol>
+      </div>
+      <div><div id="board" class="board" aria-hidden="true"></div><p id="board-label" class="board-label"></p></div>
+    </div>
+    <div id="panel" class="panel" hidden></div>
+    <ol id="feed" class="feed" aria-live="polite"></ol>
+  </section>
+
+  <aside id="chat" class="chat" aria-label="Chat">
+    <div id="chat-tabs" class="chat-tabs" role="tablist"></div>
+    <ol id="chat-log" class="chat-log" aria-live="polite"></ol>
+    <form id="chat-form" class="chat-form" autocomplete="off">
+      <input id="chat-text" maxlength="300" aria-label="Message">
+      <button type="submit" class="small">Send</button>
+    </form>
+  </aside>
+
+  <section class="me" aria-label="Your cards">
+    <div class="me-bar">
+      <div id="me-info" class="me-info"></div>
+      <div id="prompt" class="prompt"></div>
+      <button id="uno" class="uno">UNO!</button>
+    </div>
+    <div id="hand" class="hand"></div>
+  </section>
+
+  <section class="tambola-me" aria-label="Your ticket">
+    <div id="ticket-info" class="ticket-info"></div>
+    <div id="ticket" class="ticket" hidden></div>
+    <div id="prizes" class="prizes" aria-label="Prizes"></div>
+  </section>
+</div>
+
+<div id="toast" class="toast" role="alert" hidden></div>
+</body>
+</html>

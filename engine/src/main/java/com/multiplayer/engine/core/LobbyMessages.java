@@ -1,0 +1,54 @@
+package com.multiplayer.engine.core;
+
+import com.fasterxml.jackson.databind.JsonNode;
+
+import java.util.List;
+
+/** Messages every game shares. On the wire each is {"type": simple name, "data": fields}. */
+public final class LobbyMessages {
+    private LobbyMessages() {
+    }
+
+    // ---- client -> server ----
+    public record CreateLobby(String gameId, String playerName, JsonNode options) {}
+    public record JoinLobby(String lobbyCode, String playerName) {}
+    public record Reconnect(String sessionToken) {}
+    public record LeaveLobby() {}
+    public record StartGame() {}
+    /** toPlayerId makes it private; null or absent sends it to the whole lobby. */
+    public record Chat(String text, String toPlayerId) {}
+    public record RequestState() {}
+    public record Ping() {}
+
+    public static final List<Class<? extends Record>> CLIENT_TYPES = List.of(
+            CreateLobby.class, JoinLobby.class, Reconnect.class, LeaveLobby.class,
+            StartGame.class, Chat.class, RequestState.class, Ping.class);
+
+    // ---- server -> client ----
+    public enum LobbyStatus { WAITING, PLAYING }
+
+    public enum LobbyEvent { JOINED, LEFT, DISCONNECTED, RECONNECTED, GAME_STARTED, GAME_FINISHED }
+
+    public record PlayerInfo(String playerId, String name, boolean connected) {}
+
+    public record LobbyInfo(String lobbyCode, String gameId, LobbyStatus status, String hostId,
+                            int minPlayers, int maxPlayers, List<PlayerInfo> players) {}
+
+    /** Private. sessionToken is the player's secret for Reconnect. */
+    public record LobbyJoined(String playerId, String sessionToken, LobbyInfo lobby, List<ChatMessage> chatHistory) {}
+
+    public record LobbyUpdated(LobbyEvent event, String playerId, LobbyInfo lobby) {}
+
+    public record LobbyLeft(String lobbyCode) {}
+
+    /** toPlayerId is null for group chat. Private messages reach only the sender and that player. */
+    public record ChatMessage(String playerId, String name, String text, long sentAt, String toPlayerId) {}
+
+    /** Private full snapshot. game is null while waiting; timerMs is null when no timer runs. */
+    public record State(LobbyInfo lobby, Long timerMs, Record game) {}
+
+    public record Pong(long serverTime) {}
+
+    /** request is the type of the message that was refused, when known. */
+    public record Error(String code, String message, String request) {}
+}

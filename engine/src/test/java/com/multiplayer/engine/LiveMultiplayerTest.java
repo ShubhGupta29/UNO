@@ -315,6 +315,30 @@ class LiveMultiplayerTest {
     }
 
     @Test
+    void sevenPeoplePlayTheLiarGame() {
+        List<Client> table = lobby("liar", 7, Map.of("genre", "Films"));
+        for (Client c : table) {
+            c.reaction = m -> {
+                if (!m.get("type").asText().equals("Table")) return;
+                JsonNode t = m.get("data").get("table");
+                boolean over = t.get("phase").asText().equals("RESULT");
+                assertThat(over || !m.toString().contains("liarId")).as("no hint before the end").isTrue();
+                if (c.id.equals(t.get("currentPlayerId").asText())) c.send("GiveClue", "text", "watched it twice");
+            };
+        }
+        table.getFirst().send("StartGame");
+        for (Client c : table) c.await("VotingBegan");
+        for (Client c : table) c.send("Vote", "playerId", table.get(c == table.getFirst() ? 1 : 0).id);
+        JsonNode result = table.getFirst().await("LiarRevealed").get("result");
+        Map<String, Integer> held = new HashMap<>();
+        for (Client c : table) held.merge(c.await("Table").get("table").get("word").asText(), 1, Integer::sum);
+        assertThat(held).containsEntry(result.get("word").asText(), 6).containsEntry(result.get("liarWord").asText(), 1);
+        table.getFirst().send("EndGame");
+        table.get(6).await("LiarOver");
+        assertThat(table).allMatch(c -> c.all("Error").isEmpty());
+    }
+
+    @Test
     void privateChatReachesOnlyTheTwoPlayers() {
         List<Client> table = lobby("uno", 3, Map.of());
         Client a = table.get(0), b = table.get(1), c = table.get(2);

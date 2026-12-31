@@ -134,6 +134,8 @@ export const lobbyPanel = (state, local, actions, note) => [
   h('h2', { textContent: 'Waiting to start' }),
   h('div', { className: 'row' }, button('Copy invite link', actions.copyInvite, 'quiet small'),
     h('span', { textContent: `${seating(state.lobby).people} of ${state.lobby.maxPlayers} seated` })),
+  // Only people at this table, so say who has come.
+  state.lobby.computersAllowed === false ? h('p', {}, h('strong', { textContent: state.lobby.players.map(p => p.name).join(', ') })) : '',
   note && h('p', { className: 'muted', textContent: note }) || '',
   startRow(state, local, actions, 'Start game')];
 

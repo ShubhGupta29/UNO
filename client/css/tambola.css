@@ -48,7 +48,8 @@ button.prize.won span { color: var(--cream); }
 
 /* home */
 .game-choice { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; border: 1.5px solid var(--line); border-radius: 10px; padding: 3px; margin: 0; }
-.home-form .game-choice label { display: block; text-align: center; padding: 10px; border-radius: 7px; color: var(--cream); font-weight: 600; font-size: 15px; cursor: pointer; }
+.home-form .game-choice label { display: block; text-align: center; padding: 10px; border-radius: 7px; color: var(--cream); font-weight: 600; font-size: 15px; cursor: pointer; white-space: nowrap; }
+@media (max-width: 400px) { .home-form .game-choice label { padding-inline: 4px; font-size: 14px; } }
 .game-choice input { position: absolute; opacity: 0; width: 1px; padding: 0; }
 .game-choice label:has(:checked) { background: var(--cream); color: var(--bg); }
 .game-choice label:has(:focus-visible) { outline: 3px solid var(--cream); outline-offset: 3px; }

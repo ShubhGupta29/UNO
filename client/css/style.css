@@ -10,6 +10,7 @@
 /* Every game plays on its own color. The rest of the screen follows from these four. */
 body[data-game="uno"]       { --bg: #131d38; --panel: #1f2c50; --line: #40507c; --muted: #aeb9d6; --mat: #2a3962; }
 body[data-game="tambola"]   { --bg: #380f26; --panel: #521a39; --line: #7e3f5e; --muted: #dcb3c5; --mat: #521a39; }
+body[data-game="liar"]      { --bg: #23153f; --panel: #35225b; --line: #5e4990; --muted: #c4b6e6; --mat: #35225b; }
 body[data-game="teenpatti"] { --bg: #0d2a22; --panel: #173e32; --line: #336653; --muted: #a9cabb; --mat: #173e32; }
 
 /* On body, not :root, so it follows each game's colors. */
@@ -186,7 +187,7 @@ button.catch { background: var(--danger); color: #fff; padding: 7px 10px; }
 .toast { position: fixed; left: 50%; top: 18px; transform: translateX(-50%); z-index: 30; padding: 11px 18px; border-radius: 10px; background: var(--cream); color: var(--bg); font-weight: 600; max-width: calc(100vw - 32px); }
 
 /* Between games there is no hand to show, so the panel gets the room. */
-.room:has(> .table > .panel:not([hidden])) > :is(.me, .tambola-me, .tp-me) { display: none; }
+.room:has(> .table > .panel:not([hidden])) > :is(.me, .tambola-me, .tp-me, .liar-me) { display: none; }
 .room:has(> .table > .panel:not([hidden])) > .chat { margin-bottom: 12px; }
 
 /* ---- other screens ---- */

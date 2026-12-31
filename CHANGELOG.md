@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.8.0] - 2026-12-31
+
+### Added
+- Liar, the fourth game (`liar`, 3 to 10 people). Everyone gets the same word except one player, who gets a similar one and is not told. Two clues each, then a vote.
+- Nine genres with 14 word pairs each: countries, films, household objects, objects, sports, food, animals, places and jobs. The host can change genre between rounds.
+- Clues that contain the player's own word are refused.
+- The waiting room lists who has joined, at tables for people only.
+
 ## [0.7.0] - 2026-12-31
 
 ### Added

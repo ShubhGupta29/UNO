@@ -8,6 +8,7 @@
   <link rel="stylesheet" href="css/style.css">
   <link rel="stylesheet" href="css/tambola.css">
   <link rel="stylesheet" href="css/teenpatti.css">
+  <link rel="stylesheet" href="css/liar.css">
   <script type="module" src="js/main.js"></script>
 </head>
 <body data-screen="home" data-game="uno">
@@ -30,6 +31,7 @@
       <label><input type="radio" name="game" value="uno" checked>UNO</label>
       <label><input type="radio" name="game" value="tambola">Tambola</label>
       <label><input type="radio" name="game" value="teenpatti">Teen Patti</label>
+      <label><input type="radio" name="game" value="liar">Liar</label>
     </fieldset>
     <div class="home-choice">
       <label class="for-uno">Play
@@ -49,6 +51,7 @@
           <option value="cash">Our own cash</option>
         </select>
       </label>
+      <label class="for-liar" hidden>Words from <select id="genre"></select></label>
       <button id="create" type="submit" value="create">Open a new table</button>
     </div>
     <p id="home-note" class="muted"></p>
@@ -95,6 +98,10 @@
       <ul id="tp-seats" class="tp-seats" aria-label="Other players"></ul>
       <div id="tp-pot" class="tp-pot" aria-live="polite"></div>
     </div>
+    <div id="liar" class="liar" hidden>
+      <div id="liar-top" class="liar-top" aria-live="polite"></div>
+      <ol id="liar-players" class="liar-players" aria-label="Players and their clues"></ol>
+    </div>
     <div id="panel" class="panel" hidden></div>
     <ol id="feed" class="feed" aria-live="polite"></ol>
   </section>
@@ -135,6 +142,23 @@
     <div class="tp-actions">
       <p id="tp-prompt" class="tp-prompt"></p>
       <div id="tp-buttons" class="tp-buttons"></div>
+    </div>
+  </section>
+  <section class="liar-me" id="liar-me" aria-label="Your word">
+    <div id="liar-word" class="liar-word"></div>
+    <div class="liar-do">
+      <p id="liar-prompt"></p>
+      <form id="clue-form" class="clue-form" autocomplete="off" hidden>
+        <input id="clue" maxlength="60" required placeholder="A short clue" aria-label="Your clue">
+        <button type="submit">Give clue</button>
+        <button type="button" id="clue-aloud" class="quiet">I said it aloud</button>
+      </form>
+      <div id="liar-buttons" class="liar-buttons"></div>
+      <div id="liar-next" class="liar-next" hidden>
+        <select id="liar-genre" aria-label="Words from"></select>
+        <button type="button" id="next-round">Next round</button>
+        <button type="button" id="end-liar" class="quiet">End game</button>
+      </div>
     </div>
   </section>
   <div id="tp-ranks" class="tp-ranks" popover></div>

@@ -10,7 +10,7 @@
     </parent>
     <groupId>com.multiplayer</groupId>
     <artifactId>multiplayer-engine</artifactId>
-    <version>0.7.0</version>
+    <version>0.8.0</version>
     <description>Generic multiplayer lobby engine over WebSockets, with UNO and Tambola</description>
     <properties>
         <java.version>21</java.version>

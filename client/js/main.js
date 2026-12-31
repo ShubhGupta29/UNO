@@ -7,6 +7,8 @@ import { isMuted, play, soundFor, toggleMute, unlockOnFirstGesture } from './sou
 import * as tambola from './tambola/ui.js';
 import { apply as applyTambola, PRIZE_NAMES } from './tambola/state.js';
 import { callNumber, hush } from './tambola/voice.js';
+import * as liar from './liar/ui.js';
+import { apply as applyLiar } from './liar/state.js';
 import * as teenpatti from './teenpatti/ui.js';
 import { apply as applyTeenPatti } from './teenpatti/state.js';
 import { cardFace as playingCard } from './teenpatti/cards.js';
@@ -19,7 +21,7 @@ const SEATS = 'uno.seats'; // recent seats in this browser, so the table code an
 
 const state = newState();
 /** Things only this screen cares about; the server never sees them. */
-const local = { waiting: false, wildCard: null, unoArmed: false, chatOpen: false, seats: null, rejoin: null };
+const local = { waiting: false, wildCard: null, unoArmed: false, chatOpen: false, seats: null, rejoin: null, pick: null };
 
 /** Chat has room beside the table on wide screens; elsewhere it is a drawer. The same rule as in style.css. */
 const roomy = matchMedia('(min-width: 1001px) and (min-height: 641px)');
@@ -57,6 +59,19 @@ const GAMES = {
       if (type === 'ShowCalled') splash(`${playerName(state, data.playerId)}: Show!`);
       if (type === 'BetPlaced' && data.allIn) splash(`${playerName(state, data.playerId)}: All in!`);
       if (type === 'HandOver' && data.result.winnerIds.includes(state.me)) celebrate();
+    },
+  },
+  liar: {
+    name: 'Liar', apply: applyLiar, render: liar.render, motionFor: () => null,
+    soundFor: (type, data, me) => type === 'Table' ? state.game.turnBegan && 'turn' : liar.soundFor(type, data, me),
+    after(type, data) {
+      if (type === 'Table' || type === 'LiarOver') local.waiting = false;
+      if (type === 'RoundBegan') { local.pick = null; $('clue').value = ''; }
+      if (type === 'ClueGiven' && data.playerId === state.me) $('clue').value = '';
+      if (type === 'RoundBegan' || type === 'VotingBegan' || type === 'LiarRevealed') $('liar').scrollTop = 0;
+      if (type === 'VotingBegan') splash('Time to vote!');
+      if (type === 'LobbyUpdated' && data.playerId === local.pick && data.event === 'LEFT') local.pick = null;
+      if (type === 'LiarRevealed' && liar.soundFor(type, data, state.me) === 'win') celebrate();
     },
   },
 };
@@ -194,6 +209,12 @@ const actions = {
   },
   /** Any Teen Patti move; the buttons know which. */
   teenPatti(type, data = {}) { move(type, data); },
+  liar(type, data = {}) { move(type, data); },
+  pickLiar(id) {
+    local.pick = id;
+    update();
+    queueMicrotask(() => document.querySelector(`[data-pick="${CSS.escape(id)}"]`)?.focus()); // the tile was just rebuilt
+  },
   callNumber() { net.send('CallNumber'); },
   claim(prize) { net.send('ClaimPrize', { prize }); },
   /** seats is the table size to fill with computers; leave it out to play with people only. */
@@ -243,6 +264,12 @@ const HOME = {
       .map(([rank, suit]) => playingCard({ rank, suit })),
     options: () => $('hands').value === 'cash' ? { cash: true } : { hands: Number($('hands').value) },
     note: () => $('hands').value === 'cash' ? 'Sit together and bet your own money by hand. The app only deals the cards and keeps the turns.' : ALONE,
+  },
+  liar: {
+    pictures: () => ['Tea', 'Tea', 'Coffee', 'Tea', 'Tea'].map(word =>
+      h('span', { className: `card word-card${word === 'Tea' ? '' : ' odd'}`, textContent: word })),
+    options: () => $('genre').value ? { genre: $('genre').value } : {},
+    note: () => 'Everyone gets the same word except one, and nobody is told who. For 3 to 10 people, no computers.',
   },
 };
 
@@ -298,6 +325,14 @@ $('chat-form').addEventListener('submit', e => {
   const text = $('chat-text').value.trim();
   if (text && net.send('Chat', { text, toPlayerId: state.chatWith })) $('chat-text').value = '';
 });
+
+$('clue-form').addEventListener('submit', e => {
+  e.preventDefault();
+  actions.liar('GiveClue', { text: $('clue').value });
+});
+$('clue-aloud').addEventListener('click', () => actions.liar('GiveClue', { text: null }));
+$('next-round').addEventListener('click', () => actions.liar('NextRound', { genre: $('liar-genre').value === 'same' ? null : $('liar-genre').value }));
+$('end-liar').addEventListener('click', () => actions.liar('EndGame'));
 
 addEventListener('resize', fitHand);
 let lastTick = null;

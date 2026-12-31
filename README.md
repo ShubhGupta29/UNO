@@ -1,6 +1,6 @@
 # Game night
 
-Multiplayer UNO (3 to 7 players), Tambola (2 to 20) and Teen Patti (2 to 6), on a Java engine that can host other games too.
+Multiplayer UNO (3 to 7 players), Tambola (2 to 20), Teen Patti (2 to 6) and Liar (3 to 10), on a Java engine that can host other games too.
 
 - `engine/`: Java 21, Spring Boot, WebSockets
 - `client/`: plain HTML, CSS and JavaScript, no build step
@@ -44,6 +44,8 @@ If someone leaves by mistake, they can rejoin with the same table code and name,
 
 **Teen Patti** can be played with play chips, or with your own cash. With cash you sit together and bet by hand; the app only deals the cards, keeps the turns and says who won. It never handles or records money.
 
+**Liar** is a word game for 3 to 10 people. Everyone gets the same secret word except one player, who gets a similar one, and nobody is told who that is. Each player gives two clues, typed or said aloud, then everyone votes for the liar. A right vote scores 1 point, and a liar who gets away scores 2. The words are in `engine/src/main/resources/liar-words.json`, by genre.
+
 To test UNO or Tambola with two extra players over real connections:
 
 ```powershell
@@ -76,6 +78,7 @@ node --test client/test/state.test.mjs client/test/tambola.test.mjs client/test/
 
 ## Version history
 
+- **0.8.0**: Liar, a word game of clues and votes.
 - **0.7.0**: Rejoin after leaving, UNO for places, Teen Patti with your own cash, and a new responsive design.
 - **0.6.0**: The host calls Tambola numbers with a button; the table code is always in the header.
 - **0.5.0**: Teen Patti table screen.

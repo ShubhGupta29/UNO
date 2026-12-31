@@ -25,7 +25,7 @@ Through `GameContext` a game can `broadcast`, `send` to one player, `setTimer`, 
 
 ## The client side
 
-Tambola and Teen Patti are the examples to copy, each with a folder in `client/js/` and a file in `client/css/`.
+Tambola, Teen Patti and Liar are the examples to copy, each with a folder in `client/js/` and a file in `client/css/`.
 
 1. Write a reducer that handles your messages and passes the rest to the shared one in `state.js`.
 2. Write a `render`, reusing `renderChat`, `lobbyPanel` and `startRow` from `ui.js`.
@@ -40,6 +40,6 @@ Tambola and Teen Patti are the examples to copy, each with a folder in `client/j
 | Who acts | One player at a time | Everyone at once | One at a time, but anyone may look at their cards |
 | Updates | One message per change | One message per change | A short message, then the whole table as that player may see it |
 
-Teen Patti's way of updating is the easiest to copy: the client draws from `Table` alone, and a reconnect needs no extra code.
+Liar works like Teen Patti, with private words in place of cards. That way of updating is the easiest to copy: the client draws from `Table` alone, and a reconnect needs no extra code.
 
 Chips last for one match, because the core stores nothing. A balance that carries over between matches would need player accounts and a database.

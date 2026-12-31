@@ -38,7 +38,7 @@ Host                      Server                         Other players
 | `CreateLobby` | `gameId`, `playerName`, `options` | `gameId` is `"uno"`, `"tambola"` or `"teenpatti"`. You become host. |
 | `JoinLobby` | `lobbyCode`, `playerName` | Only before the game starts. Names are unique per lobby, 20 characters at most. |
 | `Reconnect` | `sessionToken` | Takes your seat back after a drop, or after leaving during a game. |
-| `StartGame` | `seats` (optional) | Host only. UNO needs 3 to 7 players, Tambola 2 to 20, Teen Patti 2 to 6. With `seats`, computers fill the table up to that many players. Without it, only people play. |
+| `StartGame` | `seats` (optional) | Host only. UNO needs 3 to 7 players, Tambola 2 to 20, Teen Patti 2 to 6, Liar 3 to 10 (people only). With `seats`, computers fill the table up to that many players. Without it, only people play. |
 | `Chat` | `text`, `toPlayerId` | 1 to 300 characters. Leave `toPlayerId` out for the group, or set it for a private message. Works before, during and after a game. |
 | `RequestState` | | Asks for a full `State`. |
 | `LeaveLobby` | | Gives up your seat. During a game it is kept for 5 minutes. |
@@ -239,6 +239,37 @@ Players sit together and bet real money by hand. The server deals, keeps the tur
 - Turns last 2 minutes. The host deals each hand with `DealNextHand` and stops with `EndGame`. A table where nobody deals for 10 minutes ends.
 - No computers. For an away player the computer only packs, so it never spends their money.
 
+## Liar messages
+
+`CreateLobby` options for `liar`: `{ "genre": "Sports" }`, a key of `liar-words.json`. Without it, every round takes a random genre.
+
+| You send | Data | When |
+|---|---|---|
+| `GiveClue` | `text` (60 characters at most; null when said aloud) | Your turn |
+| `Vote` | `playerId`, or null for nobody | Once, while voting |
+| `NextRound` | `genre` (null keeps the last choice, `""` means any) | Between rounds, host only |
+| `EndGame` | | Between rounds, host only |
+
+| You receive | Who | Data |
+|---|---|---|
+| `RoundBegan` | All | `round`, `genre` |
+| `ClueGiven` | All | `playerId`, `clue` (empty when said aloud or skipped) |
+| `VotingBegan` | All | |
+| `VoteCast` | All | `playerId`; never says for whom |
+| `LiarRevealed` | All | `result` |
+| `Table` | You | `timerMs`, `table`; sent after every change |
+| `LiarOver` | All | `winnerIds`, `scores` |
+
+`State.game` and `Table.table`: `round`, `genre`, `phase` (`CLUES`, `VOTE`, `RESULT`), `clueRound`, `clueRounds`, `currentPlayerId`, `players` (`{ playerId, score, clues, voted }`, in speaking order), `word` (yours), `myVote`, `result`.
+
+`result` is null until the vote ends, then `{ liarId, word, liarWord, votes, caught, liarLeft }`. Until then nothing tells any player, the liar included, whose word is different.
+
+- Two clues each, 60 s a clue, then 2 minutes to vote. A clue that runs out of time is skipped.
+- The liar is caught with more votes than anyone else. A tie lets them go.
+- A right vote scores 1. A liar who gets away scores 2. If the liar leaves, the round ends without points.
+- For an away player the server skips the clue and votes for nobody.
+- With fewer than 3 players left, or 10 minutes without a new round, the game ends.
+
 ## Client notes
 
 - To rejoin after `LobbyLeft` with `seatKept`, send `Reconnect` instead of `JoinLobby`. The browser client remembers its last ten seats by table code and name.
@@ -258,3 +289,5 @@ UNO: `NOT_YOUR_TURN` `WRONG_PHASE` `CARD_NOT_IN_HAND` `CARD_NOT_PLAYABLE` `ONLY_
 Tambola: `NOT_HOST` `ALL_CALLED` `NOT_ON_TICKET` `NOT_CALLED` `NOT_COMPLETE` `PRIZE_TAKEN` `NOT_PLAYING`
 
 Teen Patti: `NOT_YOUR_TURN` `CANNOT_SEE` `NOT_ENOUGH_CHIPS` `CANNOT_SHOW` `CANNOT_SIDE_SHOW` `NOT_ASKED` `CANNOT_DEAL` `NOT_HOST` `NOT_PLAYING`
+
+Liar: `NOT_YOUR_TURN` `BAD_CLUE` `WORD_IN_CLUE` `NOT_VOTING` `ALREADY_VOTED` `BAD_VOTE` `ROUND_RUNNING` `NOT_HOST` `NOT_PLAYING`

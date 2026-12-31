@@ -43,3 +43,9 @@ teenpatti:
   side-show-time: 12s
   # Time to look at the cards before the next hand.
   next-hand-delay: 8s
+
+liar:
+  # Then the clue is skipped.
+  clue-time: 60s
+  # Long enough to talk it over. The vote ends as soon as everyone has voted.
+  vote-time: 2m

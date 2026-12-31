@@ -283,7 +283,7 @@ export function fitHand() {
 
 const FLIGHT_MS = 280;
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
-const moving = () => !calm.matches && !document.hidden;
+export const moving = () => !calm.matches && !document.hidden;
 const EASE = 'cubic-bezier(.2,.8,.3,1)';
 let dealStart = -Infinity;
 const DEAL_MS = 1100; // the whole deal, however many players; the first turn is already running

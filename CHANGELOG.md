@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.5.0] - 2026-12-31
+
+### Added
+- Teen Patti screen: players around a felt table, the pot in the middle, and your cards and choices below, on desktop and phone.
+- A playing-card deck built from one shared frame, and a "Which hand wins?" guide.
+- Chips that slide to the pot and to the winner, with a chip sound.
+
+### Changed
+- Each game's home-page pictures and options now sit together in `HOME` in `client/js/main.js`.
+
 ## [0.4.0] - 2026-12-31
 
 ### Added

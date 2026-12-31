@@ -7,6 +7,9 @@ import { isMuted, play, soundFor, toggleMute, unlockOnFirstGesture } from './sou
 import * as tambola from './tambola/ui.js';
 import { apply as applyTambola, PRIZE_NAMES } from './tambola/state.js';
 import { callNumber, hush } from './tambola/voice.js';
+import * as teenpatti from './teenpatti/ui.js';
+import { apply as applyTeenPatti } from './teenpatti/state.js';
+import { cardFace as playingCard } from './teenpatti/cards.js';
 import { celebrate, fitHand, h, motionFor, render, splash, tick, toast } from './ui.js';
 
 const $ = id => document.getElementById(id);
@@ -34,6 +37,16 @@ const GAMES = {
       if (type === 'PrizeWon') splash(`${playerName(state, data.playerId)}: ${PRIZE_NAMES[data.prize]}!`);
       if (type === 'TambolaOver' && data.winnerIds.includes(state.me)) celebrate();
       if (type === 'LobbyLeft') hush();
+    },
+  },
+  teenpatti: {
+    apply: applyTeenPatti, render: teenpatti.render, motionFor: teenpatti.motionFor,
+    soundFor: (type, data, me) => type === 'Table' ? state.game.turnBegan && 'turn' : teenpatti.soundFor(type, data, me),
+    after(type, data) {
+      if (type === 'Table') local.waiting = false;
+      if (type === 'ShowCalled') splash(`${playerName(state, data.playerId)}: Show!`);
+      if (type === 'BetPlaced' && data.allIn) splash(`${playerName(state, data.playerId)}: All in!`);
+      if (type === 'HandOver' && data.result.winnerIds.includes(state.me)) celebrate();
     },
   },
 };
@@ -122,6 +135,8 @@ const actions = {
     tambola.shake(cell);
     toast(`${number} has not been called yet`);
   },
+  /** Any Teen Patti move; the buttons know which. */
+  teenPatti(type, data = {}) { move(type, data); },
   claim(prize) { net.send('ClaimPrize', { prize }); },
   /** seats is the table size to fill with computers; leave it out to play with people only. */
   start(seats) { net.send('StartGame', { seats }); },
@@ -150,14 +165,27 @@ const actions = {
 
 const chosenGame = () => document.querySelector('[name=game]:checked').value;
 
+/** What each game shows on the home page, and the options it sends when a table opens. */
+const HOME = {
+  uno: {
+    pictures: () => [['RED', 'SEVEN'], ['YELLOW', 'REVERSE'], ['GREEN', 'TWO'], ['BLUE', 'SKIP'], [null, 'WILD']]
+      .map(([color, value]) => cardFace({ color, value })),
+    options: () => ({ targetScore: Number($('target').value) }),
+  },
+  tambola: {
+    pictures: () => [7, 22, 90, 45, 11].map(n => h('span', { className: 'ball', textContent: n })),
+    options: () => ({ callSeconds: Number($('call-seconds').value) }),
+  },
+  teenpatti: {
+    pictures: () => [[12, 'HEARTS'], [13, 'SPADES'], [14, 'DIAMONDS'], [14, 'CLUBS'], [14, 'HEARTS']]
+      .map(([rank, suit]) => playingCard({ rank, suit })),
+    options: () => ({ hands: Number($('hands').value) }),
+  },
+};
+
 function showChosenGame() {
-  const isTambola = chosenGame() === 'tambola';
-  document.querySelector('.for-uno').hidden = isTambola;
-  document.querySelector('.for-tambola').hidden = !isTambola;
-  $('home-cards').replaceChildren(...isTambola
-    ? [7, 22, 90, 45, 11].map(n => h('span', { className: 'ball', textContent: n }))
-    : [['RED', 'SEVEN'], ['YELLOW', 'REVERSE'], ['GREEN', 'TWO'], ['BLUE', 'SKIP'], [null, 'WILD']]
-        .map(([color, value]) => cardFace({ color, value })));
+  for (const id of Object.keys(HOME)) document.querySelector(`.for-${id}`).hidden = id !== chosenGame();
+  $('home-cards').replaceChildren(...HOME[chosenGame()].pictures());
 }
 $('game-choice').addEventListener('change', showChosenGame);
 showChosenGame();
@@ -171,8 +199,7 @@ $('home-form').addEventListener('submit', e => {
   localStorage.setItem(NAME, playerName);
   const sent = joining
     ? net.send('JoinLobby', { lobbyCode: code, playerName })
-    : net.send('CreateLobby', { gameId: chosenGame(), playerName, options: chosenGame() === 'tambola'
-        ? { callSeconds: Number($('call-seconds').value) } : { targetScore: Number($('target').value) } });
+    : net.send('CreateLobby', { gameId: chosenGame(), playerName, options: HOME[chosenGame()].options() });
   if (!sent) toast('Not connected yet. Try again in a moment');
 });
 

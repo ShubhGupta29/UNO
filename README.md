@@ -1,12 +1,12 @@
 # Game night
 
-Multiplayer UNO (3 to 7 players) and Tambola (2 to 20), on a Java engine that can host other games too.
+Multiplayer UNO (3 to 7 players), Tambola (2 to 20) and Teen Patti (2 to 6, play chips only), on a Java engine that can host other games too.
 
 - `engine/`: Java 21, Spring Boot, WebSockets
 - `client/`: plain HTML, CSS and JavaScript, no build step
 - `tools/bots.mjs`: players that join over a real connection, for testing
 - [docs/PROTOCOL.md](docs/PROTOCOL.md): every message, and how a game runs
-- [docs/ADDING-A-GAME.md](docs/ADDING-A-GAME.md): how to plug in 3 Patti and others
+- [docs/ADDING-A-GAME.md](docs/ADDING-A-GAME.md): how to plug in another game
 
 ## Run
 
@@ -20,7 +20,7 @@ Open <http://localhost:8080>, enter a name and open a table. Friends on the same
 
 To play alone, or with fewer friends than you want, the host picks how many other players to have and starts with computer players in the empty seats. A friend who joins between games takes a computer's seat when the table is full.
 
-To test with two extra players over real connections:
+To test UNO or Tambola with two extra players over real connections:
 
 ```powershell
 node tools/bots.mjs <TABLE CODE> 2
@@ -30,7 +30,7 @@ Edits in `client/` show on refresh. Settings are in `engine/src/main/resources/a
 
 ## Cards
 
-All cards share one frame in `client/assets/cards.svg`. A card's color is a CSS class (`.c-RED` and so on in `client/css/style.css`) and its value picks a symbol, so a new color or value needs no new card image.
+All cards share one frame in `client/assets/cards.svg`. A card's color is a CSS class (`.c-RED` and so on in `client/css/style.css`) and its value picks a symbol, so a new color or value needs no new card image. Teen Patti's playing cards work the same way, from `client/assets/playing-cards.svg`.
 
 ## Sound and motion
 
@@ -47,11 +47,12 @@ From `engine/`:
 From the project folder:
 
 ```powershell
-node --test client/test/state.test.mjs client/test/tambola.test.mjs
+node --test client/test/state.test.mjs client/test/tambola.test.mjs client/test/teenpatti.test.mjs
 ```
 
 ## Version history
 
+- **0.5.0**: Teen Patti table screen.
 - **0.4.0**: Teen Patti in the engine.
 - **0.3.0**: Choose the table size and fill empty seats with computers, so you can play alone.
 - **0.2.0**: Computer players in the engine.

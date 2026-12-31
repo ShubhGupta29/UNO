@@ -25,17 +25,21 @@ Through `GameContext` a game can `broadcast`, `send` to one player, `setTimer`, 
 
 ## The client side
 
-Tambola is the example to copy: `client/js/tambola/` and `client/css/tambola.css`.
+Tambola and Teen Patti are the examples to copy, each with a folder in `client/js/` and a file in `client/css/`.
 
 1. Write a reducer that handles your messages and passes the rest to the shared one in `state.js`.
 2. Write a `render`, reusing `renderChat`, `lobbyPanel` and `startRow` from `ui.js`.
-3. Add an entry to `GAMES` in `main.js`, a choice on the home page, and your sections in `index.html`.
+3. Add an entry to `GAMES` and `HOME` in `main.js`, a choice on the home page, and your sections in `index.html`.
 
-## Two kinds of game, and the next one
+## Three kinds of game
 
-| | UNO | Tambola | 3 Patti (not built) |
+| | UNO | Tambola | Teen Patti |
 |---|---|---|---|
 | Timer | Turn clock | Calls the next number | Turn clock |
-| Private | Hand | Ticket and marks | Hand, once the player looks |
-| Player messages | One player acts at a time | Everyone acts at once | `SeeCards`, `Bet`, `Pack`, `SideShow`, `Show` |
-| Still needed | | | A chip balance that outlives a match; the core stores nothing today |
+| Private | Hand | Ticket and marks | Cards, once the player looks |
+| Who acts | One player at a time | Everyone at once | One at a time, but anyone may look at their cards |
+| Updates | One message per change | One message per change | A short message, then the whole table as that player may see it |
+
+Teen Patti's way of updating is the easiest to copy: the client draws from `Table` alone, and a reconnect needs no extra code.
+
+Chips last for one match, because the core stores nothing. A balance that carries over between matches would need player accounts and a database.

@@ -68,6 +68,7 @@ const SOUNDS = {
   caught(c, o) { notes(c, o, [440, 415, 349], 0.11, { length: 0.2 }); },
   win(c, o) { notes(c, o, [523, 659, 784, 1047, 1319], 0.11, { length: 0.38, gain: 0.26 }); },
   lose(c, o) { notes(c, o, [392, 349, 294], 0.17, { length: 0.32, gain: 0.2 }); },
+  chip(c, o) { for (const at of [0, 0.05, 0.11]) tone(c, o, { at, from: 2300 + at * 4000, to: 1700, length: 0.05, gain: 0.16 }); },
   chat(c, o) { tone(c, o, { from: 988, to: 1175, length: 0.1, gain: 0.14, wave: 'sine' }); },
   tick(c, o) { tone(c, o, { from: 1250, length: 0.045, gain: 0.2, wave: 'sine' }); },
 };

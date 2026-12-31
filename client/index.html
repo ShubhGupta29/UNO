@@ -7,6 +7,7 @@
   <link rel="icon" href="assets/icon.svg">
   <link rel="stylesheet" href="css/style.css">
   <link rel="stylesheet" href="css/tambola.css">
+  <link rel="stylesheet" href="css/teenpatti.css">
   <script type="module" src="js/main.js"></script>
 </head>
 <body data-screen="home">
@@ -23,6 +24,7 @@
     <fieldset class="game-choice" id="game-choice" aria-label="Game for a new table">
       <label><input type="radio" name="game" value="uno" checked>UNO</label>
       <label><input type="radio" name="game" value="tambola">Tambola</label>
+      <label><input type="radio" name="game" value="teenpatti">Teen Patti</label>
     </fieldset>
     <div class="home-choice">
       <label class="for-uno">Play to
@@ -37,6 +39,13 @@
           <option value="3">3 seconds</option>
           <option value="5" selected>5 seconds</option>
           <option value="8">8 seconds</option>
+        </select>
+      </label>
+      <label class="for-teenpatti" hidden>Play for
+        <select id="hands">
+          <option value="5">5 hands</option>
+          <option value="10" selected>10 hands</option>
+          <option value="20">20 hands</option>
         </select>
       </label>
       <button id="create" type="submit" value="create" class="quiet">Open a new table</button>
@@ -69,6 +78,11 @@
       </div>
       <div><div id="board" class="board" aria-hidden="true"></div><p id="board-label" class="board-label"></p></div>
     </div>
+    <div id="tp-table" class="tp-table" hidden>
+      <div class="tp-felt"></div>
+      <ul id="tp-seats" class="tp-seats" aria-label="Other players"></ul>
+      <div id="tp-pot" class="tp-pot" aria-live="polite"></div>
+    </div>
     <div id="panel" class="panel" hidden></div>
     <ol id="feed" class="feed" aria-live="polite"></ol>
   </section>
@@ -96,6 +110,22 @@
     <div id="ticket" class="ticket" hidden></div>
     <div id="prizes" class="prizes" aria-label="Prizes"></div>
   </section>
+
+  <section class="tp-me" id="tp-me" aria-label="Your cards">
+    <div class="tp-side">
+      <div id="tp-info" class="tp-info"></div>
+      <button type="button" class="link" popovertarget="tp-ranks">Which hand wins?</button>
+    </div>
+    <div class="tp-mine">
+      <div id="tp-cards" class="tp-cards"></div>
+      <p id="tp-hand" class="tp-hand"></p>
+    </div>
+    <div class="tp-actions">
+      <p id="tp-prompt" class="tp-prompt"></p>
+      <div id="tp-buttons" class="tp-buttons"></div>
+    </div>
+  </section>
+  <div id="tp-ranks" class="tp-ranks" popover></div>
 </div>
 
 <div id="toast" class="toast" role="alert" hidden></div>
